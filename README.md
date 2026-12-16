@@ -2,7 +2,7 @@
 
 A **Dynamic Island for Android, in the style of DOS**. When something is playing (a podcast in AntennaPod, music, an audiobook), a small island appears around the front camera with the cover art, an equalizer and the time left. Tap it to expand: title, a progress bar made of blocks, elapsed and remaining time, and big rewind / play / forward keys. When nothing is playing, the island disappears.
 
-Everything is drawn with the original IBM VGA 8x16 font, pixel-sharp, in Norton Commander colours, or one of 12 themes from real DOS-era programs.
+Everything is drawn with the original IBM VGA 8x16 font, pixel-sharp, in Norton Commander colours, or one of 18 themes from real DOS-era programs.
 
 <p align="center">
   <img src="screenshots/collapsed.png" width="600" alt="Collapsed island"><br>
@@ -25,8 +25,8 @@ Apps like DynamicSpot do this well, but they're closed source, with ads and paid
 - **Expanded island**: title (scrolls when too long), artist / podcast, block progress bar `███░░░`, elapsed and remaining time, big DOS-style keys «10 / ▐▐ / 30».
 - **Remaining time respects playback speed**: at 1.5x, 30 minutes left shows as `-20:00`, with a `1.5x` badge.
 - **7 equalizers**: bars, LED segments, Cubic Player (green/yellow/red), mirrored wave, falling peaks, oscilloscope, DOS shade characters `░▒▓█`. Or none.
-- **12 themes from real DOS-era software**: Norton Commander, Turbo Pascal 7, MS-DOS Edit / QBasic, Award BIOS, AMI BIOS, Turbo Vision (dialog, error, help), DOS prompt, green and amber monochrome monitors, Windows 9x blue screen.
-- **Theme matched to the cover art**: the app counts which DOS colours the cover has the most of and picks the theme whose background and accent fit best. Or use any colour from a colour wheel / hex, or the colour taken from the cover.
+- **18 themes from real DOS-era software**: Norton Commander, Turbo Pascal 7, MS-DOS Edit / QBasic, Award BIOS, AMI BIOS, Turbo Vision (dialog, error, help), DOS prompt, green and amber monochrome monitors, Windows 9x blue screen, the MS-DOS Shell colour schemes Hot Pink, Emerald City and Turquoise (from DOSSHELL.INI), Windows 3.1, and the two 4-colour CGA game palettes.
+- **Theme matched to the cover art**: the main colour of the cover picks the theme (red → Turbo Vision error, orange / yellow / brown → amber monitor, green → green monitor, blue → Win 9x, pink → Hot Pink, white → Windows 3.1, and so on), and a second colour picks between similar ones (blue with red → Award BIOS, blue with yellow → Turbo Pascal, white with green → Emerald City...). Or use any colour from a colour wheel / hex, or the colour taken from the cover.
 - **Configurable gestures** on the collapsed and the expanded island: tap, double tap, hold, swipe left, swipe right. Each one can rewind, fast forward, skip, play / pause, open the player, hide, expand or collapse the island.
 - **Optional seeking** with the progress bar (off by default, so you don't skip by accident).
 - **Hiding rules**: the expanded island collapses after N seconds, the collapsed one can hide after N seconds and comes back on a new track or on pause / resume, and the island always hides when nothing is playing. It also hides in landscape (optional) and on the lock screen.
@@ -38,7 +38,7 @@ Apps like DynamicSpot do this well, but they're closed source, with ads and paid
 - **No internet permission**. Nothing ever leaves the phone.
 
 <p align="center">
-  <img src="screenshots/themes.png" width="700" alt="12 DOS-era themes">
+  <img src="screenshots/themes.png" width="700" alt="18 DOS-era themes">
 </p>
 
 <p align="center">

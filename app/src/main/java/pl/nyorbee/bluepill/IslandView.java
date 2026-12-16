@@ -335,19 +335,21 @@ public class IslandView extends View {
         if (!drawCover(c, 3 * u, cy, s)) {
             text(c, "♫", 3 * u + (s - cw()) / 2, (h - 16 * u) / 2, th.accent);
         }
-        // z prawej: equalizer, a za nim (przy krawędzi) pozostały czas; każde można wyłączyć
-        int right = w - 4 * u;
         Context ctx = getContext();
+        boolean eq = Cfg.b(ctx, Cfg.SHOW_EQ);
         if (Cfg.b(ctx, Cfg.COL_TIME) && info.durationMs > 0) {
-            // mniejsza czcionka (o jeden stopień), żeby czas zmieścił się obok aparatu
+            // z czasem (symetrycznie): okładka + equalizer | aparat | czas
             String rem = "-" + fmt(info.remainingMs());
-            int tw = timeWidth(rem);
-            drawTime(c, rem, right - tw, h);
-            right -= tw + 4 * u;
+            drawTime(c, rem, w - 4 * u - timeWidth(rem), h);
+            if (eq) {
+                int camL = w / 2 - cameraHalf(h) - 3 * u;      // equalizer dosunięty do aparatu z lewej
+                if (camL - eqWidth() >= 3 * u + s + 2 * u) drawEq(c, camL, 4 * u, h - 4 * u);
+            }
+            return;
         }
-        // gdyby mimo wszystko było za ciasno, equalizer nie wjeżdża na okładkę
-        if (Cfg.b(ctx, Cfg.SHOW_EQ) && right - eqWidth() >= 3 * u + s + 2 * u) {
-            drawEq(c, right, 4 * u, h - 4 * u);
+        // bez czasu: equalizer przy prawej krawędzi
+        if (eq && w - 4 * u - eqWidth() >= 3 * u + s + 2 * u) {
+            drawEq(c, w - 4 * u, 4 * u, h - 4 * u);
         }
     }
 
@@ -415,28 +417,29 @@ public class IslandView extends View {
     }
 
     /**
-     * Lewa i prawa połowa zwiniętej wyspy liczone od środka aparatu.
-     * Lewa mieści okładkę, prawa equalizer i czas; gdy prawa potrzebuje więcej miejsca,
-     * rośnie tylko ona, więc z lewej nie zostaje puste miejsce.
+     * Lewa i prawa połowa zwiniętej wyspy liczone od środka aparatu (zawsze równe).
+     * Bez czasu: okładka | aparat | equalizer. Z czasem: okładka + equalizer | aparat | czas,
+     * bo okładka z equalizerem zajmuje mniej więcej tyle co czas, więc wyspa wychodzi symetryczna.
      */
     int[] collapsedHalves(int h, int baseW) {
         Context ctx = getContext();
         int cam = cameraHalf(h) + 3 * u;
         int s = ((h - 6 * u) / u) * u;
-        int left = 3 * u + s + cam;      // okładka tuż przy aparacie (tylko przy włączonym czasie)
-        int right = cam + 4 * u;
         boolean eq = Cfg.b(ctx, Cfg.SHOW_EQ);
         boolean time = Cfg.b(ctx, Cfg.COL_TIME);
-        if (eq) right += eqWidth();
-        if (time) right += timeWidth(info != null && info.durationMs >= 3600000 ? "-0:00:00" : "-00:00");
-        if (eq && time) right += 4 * u;
-        if (!time) {
-            // bez czasu: jak wcześniej, równo wyśrodkowana na aparacie
-            int half = Math.max(baseW / 2, Math.max(left, right));
-            return new int[]{half, half};
+        int left, right;
+        if (time) {
+            // okładka + equalizer | aparat | czas
+            left = 3 * u + s + cam + (eq ? 4 * u + eqWidth() : 0);
+            right = cam + 3 * u + timeWidth(info != null && info.durationMs >= 3600000 ? "-0:00:00" : "-00:00") + 4 * u;
+        } else {
+            // okładka | aparat | equalizer
+            left = 3 * u + s + cam;
+            right = cam + 4 * u + (eq ? eqWidth() : 0);
         }
-        right = Math.max(baseW - left, right);   // ustawiona szerokość to minimum całości
-        return new int[]{left, right};
+        // zawsze równo wyśrodkowana na aparacie; ustawiona szerokość to minimum
+        int half = Math.max(baseW / 2, Math.max(left, right));
+        return new int[]{half, half};
     }
 
     static final int EQ_GREEN = 0xFF55FF55, EQ_YELLOW = 0xFFFFFF55, EQ_RED = 0xFFFF5555;

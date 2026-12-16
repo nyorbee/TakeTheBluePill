@@ -171,14 +171,18 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String apps() {
+        /**
+         * all = false: tylko zaznaczone aplikacje (lista w ustawieniach sama się nie wydłuża).
+         * all = true: okno wyboru – wykryte odtwarzacze na górze, potem wszystkie zainstalowane.
+         */
+        public String apps(boolean all) {
             Activity c = MainActivity.this;
             PackageManager pm = getPackageManager();
             Set<String> allowed = Cfg.set(c, Cfg.APPS);
             Set<String> seen = Cfg.set(c, Cfg.SEEN);
             Set<String> pk = new HashSet<>(allowed);
-            pk.addAll(seen);
-            if (Cfg.b(c, Cfg.SHOW_ALL)) {
+            if (all) {
+                pk.addAll(seen);
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 for (ResolveInfo r : pm.queryIntentActivities(i, 0)) pk.add(r.activityInfo.packageName);
             }

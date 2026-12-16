@@ -81,6 +81,19 @@
   .banner a.fb { left:0; } .banner a.gh { right:0; }
   .banner a:hover, .banner a:active { background:rgba(255,255,255,.14); }
   .hidden { display:none !important; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:20; display:flex; align-items:center; justify-content:center; padding:12px; }
+  .win { background:var(--fg); color:var(--blk); width:100%; max-height:88vh; display:flex; flex-direction:column; border:4px double var(--blk); box-shadow:8px 8px 0 #000; }
+  .win .wt { background:var(--blk); color:var(--hi); text-align:center; padding:4px; }
+  .win .wb { padding:8px; overflow-y:auto; flex:1; }
+  .win .wf { padding:8px; text-align:right; border-top:2px solid var(--blk); }
+  .win input[type=text] { width:100%; text-transform:none; margin-bottom:6px; }
+  .win .app { color:var(--blk); border-bottom:1px dotted #555; }
+  .win .app::before { color:#0000AA; }
+  .win .app small { color:#333; }
+  .win .app small b { color:#006600; }
+  .win .grp { color:#0000AA; margin:8px 0 2px; }
+  .win .btn { background:#0000AA; color:var(--hi); }
+  .win .btn:active { background:var(--cyan); color:var(--blk); }
   .cyc { flex:1; text-align:center; background:var(--blk); color:var(--yel); border:2px solid var(--fg); padding:4px 0; }
   .demo-bar { display:flex; flex-wrap:wrap; align-items:center; }
   ul { margin:4px 0; padding-left:20px; }
@@ -132,7 +145,7 @@
     <div id="themeBox">
       <div class="themes" id="themes"></div>
     </div>
-    <p id="coverThemeNote" class="dim hidden" data-t="coverThemeNote">Przy każdej okładce aplikacja liczy, jakich kolorów DOS jest w niej najwięcej, i wybiera motyw, którego tło pasuje do koloru dominującego, a akcent do drugiego. Bez okładki używa motywu zaznaczonego niżej.</p>
+    <p id="coverThemeNote" class="dim hidden" data-t="coverThemeNote">Motyw wybiera dominujący kolor okładki: czerwony → TV błąd, pomarańczowy, żółty, brązowy → monitor bursztynowy, zielony → monitor zielony, seledynowy → Turquoise, turkusowy → TV pomoc, niebieski → Win 9x, fioletowy → CGA 1, różowy → Hot Pink, czarny → wiersz poleceń, biały → Windows 3.1, szary → AMI BIOS. Drugi kolor rozdziela niebieski (z czerwienią Award, z żółtym Turbo Pascal, z turkusem Norton Commander, z szarym Edit), czarny (z zielenią monitor zielony, z czerwienią lub żółtym CGA 0, z różem CGA 1), biały (z zielenią Emerald City, z różem Hot Pink) i szary (z zielenią Turbo Vision). Bez okładki działa motyw zaznaczony niżej.</p>
     <div id="customBox">
       <p class="row">HEX: <input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off"><span id="preview"></span></p>
       <p class="dim" data-t="palette">Paleta DOS (kolory napisów dobierają się same do jasności tła):</p>
@@ -179,9 +192,9 @@
 
   <fieldset>
     <legend data-t="lg_apps">═ APLIKACJE ═</legend>
-    <p data-t="apps_p">Wyspa pokazuje tylko zaznaczone aplikacje. Lista uzupełnia się sama, gdy jakaś aplikacja zacznie coś odtwarzać (<span class="ok">• odtwarzała</span>).</p>
-    <span class="chk" data-b="showAll" data-t="showAll">Pokaż wszystkie zainstalowane aplikacje</span>
+    <p data-t="apps_p">Wyspa pokazuje tylko te aplikacje. Odznaczona aplikacja zniknie z listy po ponownym otwarciu ustawień.</p>
     <div id="apps"></div>
+    <button class="btn" id="appsAdd" data-t="appsAdd">Dodaj aplikacje…</button>
   </fieldset>
 
   <fieldset>
@@ -207,6 +220,14 @@
 </main>
 
 
+<div class="modal hidden" id="appsModal">
+  <div class="win">
+    <div class="wt" data-t="pick_t">═ Wybierz aplikacje ═</div>
+    <div class="wb"><input type="text" id="appsQ" placeholder="Szukaj…" autocomplete="off" spellcheck="false"><div id="appsList"></div></div>
+    <div class="wf"><button class="btn" id="appsDone" data-t="pick_done">Gotowe</button></div>
+  </div>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const A = window.A;
@@ -219,7 +240,7 @@ const L = (pl, en) => PL ? pl : en;
 const EN = {
  "cm_theme": "DOS-era theme",
  "cm_coverTheme": "Theme matched to cover art",
- "coverThemeNote": "For every cover the app counts which DOS colors it has the most of, and picks the theme whose background matches the main color and whose accent matches the second one. Without a cover it uses the theme selected below.",
+ "coverThemeNote": "The main colour of the cover picks the theme: red → TV error, orange, yellow, brown → amber monitor, green → green monitor, pale cyan → Turquoise, teal → TV help, blue → Win 9x, violet → CGA 1, pink → Hot Pink, black → DOS prompt, white → Windows 3.1, grey → AMI BIOS. The second colour splits blue (with red Award, with yellow Turbo Pascal, with teal Norton Commander, with grey Edit), black (with green the green monitor, with red or yellow CGA 0, with pink CGA 1), white (with green Emerald City, with pink Hot Pink) and grey (with green Turbo Vision). Without a cover the theme selected below is used.",
  "palette": "DOS palette (text colors adapt to the background brightness):",
  "gest_note": "On the expanded island the «, play and » buttons always work the same. Touching outside the island always collapses it. If you set a double tap, a single tap reacts with a short delay (about 0.3 s) because the phone waits for a second tap.",
  "g_col": "Collapsed island:",
@@ -262,8 +283,10 @@ const EN = {
  "neverHide": "Collapsed island stays while playing",
  "beh_note": "A hidden collapsed island comes back on a new episode/track and on pause or resume. When nothing is playing, the island always hides.",
  "lg_apps": "═ APPS ═",
- "apps_p": "The island shows only the checked apps. The list fills in by itself when an app starts playing (<span class=\"ok\">• played</span>).",
- "showAll": "Show all installed apps",
+ "apps_p": "The island shows only these apps. An unchecked app disappears from the list next time you open settings.",
+ "appsAdd": "Add apps…",
+ "pick_t": "═ Choose apps ═",
+ "pick_done": "Done",
  "lg_gest": "═ GESTURES ═",
  "g1": "<span class=\"hi\">Tap the collapsed island</span> – expands.",
  "g2": "<span class=\"hi\">Tap the expanded island</span> (title or anywhere but a button) or outside it – collapses.",
@@ -283,6 +306,7 @@ function applyLang() {
   document.querySelectorAll('[data-t]').forEach(el => { if (EN[el.dataset.t] != null) el.innerHTML = EN[el.dataset.t]; });
 }
 applyLang();
+if (!PL) document.getElementById('appsQ').placeholder = 'Search…';
 
 // ---------- kroki kreatora (zależne od producenta telefonu) ----------
 const RESTRICTED = L(
@@ -453,7 +477,6 @@ document.querySelectorAll('.chk[data-b]').forEach(el => {
     if (el.classList.contains('dis')) return;
     const k = el.dataset.b, v = !cfg[k];
     cfg[k] = v; A.set(k, String(v)); syncChecks();
-    if (k === 'showAll') renderApps();
     if (k === 'colTime' || k === 'showEq') { syncEq(); autoDemo(false); }
   };
 });
@@ -520,6 +543,12 @@ const THEMES = [
   ['mono', 'Monitor zielony', 'Green monitor', '#000000', '#55FF55', '#00AA00'],
   ['amber', 'Monitor bursztynowy', 'Amber monitor', '#000000', '#FFB000', '#C08000'],
   ['bsod', 'Niebieski ekran Win 9x', 'Win 9x blue screen', '#0000AA', '#FFFFFF', '#AAAAAA'],
+  ['hotpink', 'DOS Shell – Hot Pink', 'DOS Shell – Hot Pink', '#FFFFFF', '#AA00AA', '#555555'],
+  ['emerald', 'DOS Shell – Emerald City', 'DOS Shell – Emerald City', '#FFFFFF', '#00AA00', '#555555'],
+  ['turq', 'DOS Shell – Turquoise', 'DOS Shell – Turquoise', '#55FFFF', '#000000', '#0000AA'],
+  ['win31', 'Windows 3.1', 'Windows 3.1', '#FFFFFF', '#000080', '#000000'],
+  ['cga1', 'CGA – paleta 1', 'CGA – palette 1', '#000000', '#FF55FF', '#55FFFF'],
+  ['cga0', 'CGA – paleta 0', 'CGA – palette 0', '#000000', '#FFFF55', '#55FF55'],
 ];
 $('themes').innerHTML = THEMES.map((t, i) => '<div data-th="' + i + '" style="background:' + t[3] + '"><i style="color:' + t[4] + '">' + (PL ? t[1] : t[2]) +
   '</i><i style="color:' + t[5] + '">C:\\&gt;_ 12:30</i></div>').join('');
@@ -647,17 +676,44 @@ $('fitcam').onclick = () => {
 
 // ---------- aplikacje ----------
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
-function renderApps() {
-  const list = JSON.parse(A.apps());
-  $('apps').innerHTML = list.length ? list.map(a =>
-    '<span class="app' + (a.on ? ' on' : '') + '" data-pkg="' + esc(a.pkg) + '">' + esc(a.label) +
-    '<small>' + esc(a.pkg) + (a.seen ? ' <b>• ' + L('odtwarzała', 'played') + '</b>' : '') + '</small></span>').join('')
-    : '<p class="dim">' + L('Nic jeszcze nie wykryto. Puść coś w odtwarzaczu albo zaznacz „Pokaż wszystkie”.', 'Nothing detected yet. Play something in your player or check “Show all”.') + '</p>';
+function appItem(a) {
+  return '<span class="app' + (a.on ? ' on' : '') + '" data-pkg="' + esc(a.pkg) + '">' + esc(a.label) +
+    '<small>' + esc(a.pkg) + (a.seen ? ' <b>• ' + L('odtwarzała', 'played') + '</b>' : '') + '</small></span>';
 }
-$('apps').onclick = e => {
+function renderApps() {
+  const list = JSON.parse(A.apps(false));
+  $('apps').innerHTML = list.length ? list.map(appItem).join('')
+    : '<p class="dim">' + L('Żadna aplikacja nie jest wybrana. Wyspa się nie pokaże.', 'No app selected. The island won\'t show.') + '</p>';
+}
+function toggleApp(e) {
   const a = e.target.closest('[data-pkg]'); if (!a) return;
   const on = !a.classList.contains('on'); a.classList.toggle('on', on); A.setApp(a.dataset.pkg, on);
+}
+$('apps').onclick = toggleApp;
+
+// okno wyboru aplikacji: wykryte odtwarzacze na górze, potem wszystkie zainstalowane
+let allApps = [];
+function renderPicker() {
+  const q = $('appsQ').value.trim().toLowerCase();
+  const f = allApps.filter(a => !q || a.label.toLowerCase().includes(q) || a.pkg.includes(q));
+  const seen = f.filter(a => a.seen), rest = f.filter(a => !a.seen);
+  let h = '';
+  if (seen.length) h += '<div class="grp">' + L('Wykryte odtwarzacze', 'Detected players') + '</div>' + seen.map(appItem).join('');
+  if (rest.length) h += '<div class="grp">' + L('Wszystkie aplikacje', 'All apps') + '</div>' + rest.map(appItem).join('');
+  $('appsList').innerHTML = h || '<p>' + L('Nic nie znaleziono.', 'Nothing found.') + '</p>';
+}
+$('appsAdd').onclick = () => {
+  allApps = JSON.parse(A.apps(true));
+  $('appsQ').value = ''; renderPicker();
+  $('appsModal').classList.remove('hidden');
 };
+$('appsList').onclick = e => {
+  toggleApp(e);
+  const a = e.target.closest('[data-pkg]'); if (!a) return;
+  const it = allApps.find(x => x.pkg === a.dataset.pkg); if (it) it.on = a.classList.contains('on');
+};
+$('appsQ').addEventListener('input', renderPicker);
+$('appsDone').onclick = () => { $('appsModal').classList.add('hidden'); renderApps(); };
 
 // ---------- start ----------
 function loadCfg() {
