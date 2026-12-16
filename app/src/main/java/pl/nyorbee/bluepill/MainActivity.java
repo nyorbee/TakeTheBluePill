@@ -105,10 +105,10 @@ public class MainActivity extends Activity {
             try {
                 Activity c = MainActivity.this;
                 for (String k : new String[]{Cfg.SCALE, Cfg.CW, Cfg.CH, Cfg.EW, Cfg.POSX, Cfg.POSY,
-                        Cfg.REW_BACK, Cfg.REW_FWD, Cfg.EXP_TIMEOUT, Cfg.COL_TIMEOUT, Cfg.PAUSE_HIDE, Cfg.EQ_STYLE, Cfg.THEME, Cfg.SWIPE_L, Cfg.SWIPE_R, Cfg.TAP_C, Cfg.DTAP_C, Cfg.HOLD_C, Cfg.TAP_E, Cfg.DTAP_E, Cfg.HOLD_E}) {
+                        Cfg.REW_BACK, Cfg.REW_FWD, Cfg.EXP_TIMEOUT, Cfg.COL_TIMEOUT, Cfg.PAUSE_HIDE, Cfg.EQ_STYLE, Cfg.THEME, Cfg.CAM_GAP, Cfg.SWIPE_L, Cfg.SWIPE_R, Cfg.TAP_C, Cfg.DTAP_C, Cfg.HOLD_C, Cfg.TAP_E, Cfg.DTAP_E, Cfg.HOLD_E}) {
                     o.put(k, Cfg.i(c, k));
                 }
-                for (String k : new String[]{Cfg.SEEKBAR, Cfg.NEVER_HIDE, Cfg.SHOW_ALL, Cfg.COL_TIME, Cfg.SHOW_EQ, Cfg.HAPTIC, Cfg.HIDE_LAND}) {
+                for (String k : new String[]{Cfg.SEEKBAR, Cfg.NEVER_HIDE, Cfg.SHOW_ALL, Cfg.COL_TIME, Cfg.SHOW_EQ, Cfg.HAPTIC, Cfg.HIDE_LAND, Cfg.HIDE_PAUSED_ONLY}) {
                     o.put(k, Cfg.b(c, k));
                 }
                 o.put(Cfg.COLOR_MODE, Cfg.s(c, Cfg.COLOR_MODE));
@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
                 case Cfg.SHOW_EQ:
                 case Cfg.HAPTIC:
                 case Cfg.HIDE_LAND:
+                case Cfg.HIDE_PAUSED_ONLY:
                     e.putBoolean(key, "true".equals(value));
                     break;
                 case Cfg.COLOR_MODE:

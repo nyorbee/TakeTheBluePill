@@ -70,6 +70,7 @@ public class IslandManager {
         ctx = c;
         wm = c.getSystemService(WindowManager.class);
         view = new IslandView(c, this);
+        view.relayout = this::relayoutCollapsed;
         KeyguardManager km = c.getSystemService(KeyguardManager.class);
         locked = km != null && km.isKeyguardLocked();
         IntentFilter f = new IntentFilter();
@@ -207,9 +208,14 @@ public class IslandManager {
 
     private void schedulePauseHide(boolean restart) {
         if (demo) return;
+        int s = Cfg.i(ctx, Cfg.PAUSE_HIDE);
+        if (s <= 0) {                         // 0 = "nigdy" (jak przy rozwiniętej): pauza nie chowa wyspy
+            h.removeCallbacks(pauseHide);
+            return;
+        }
         if (!restart && h.hasCallbacks(pauseHide)) return;
         h.removeCallbacks(pauseHide);
-        h.postDelayed(pauseHide, Math.max(0, Cfg.i(ctx, Cfg.PAUSE_HIDE)) * 1000L);
+        h.postDelayed(pauseHide, s * 1000L);
     }
 
     private void restartExpTimer() {
@@ -231,7 +237,11 @@ public class IslandManager {
     }
 
     void onButton(int id) {
-        haptic();
+        onButton(id, true);
+    }
+
+    void onButton(int id, boolean buzz) {
+        if (buzz) haptic();
         restartExpTimer();
         MediaInfo m = cur();
         if (m == null) return;
@@ -301,7 +311,12 @@ public class IslandManager {
     /** Wykonuje akcję gestu. buzz: wibracja (przy zwykłym stuknięciu niepotrzebna). */
     void doAction(int act, boolean buzz) {
         if (act == ACT_NONE) return;
-        if (buzz && act != ACT_PLAY) haptic();   // play/pauza wibruje sama w onButton
+        // opcja: przypadkowy gest nie schowa wyspy, gdy coś gra
+        if (act == ACT_HIDE && Cfg.b(ctx, Cfg.HIDE_PAUSED_ONLY)) {
+            MediaInfo cm = cur();
+            if (cm != null && cm.playing) return;
+        }
+        if (buzz && act != ACT_PLAY) haptic();   // play/pauza wibruje w onButton
         boolean wasExpanded = mode == EXPANDED;
         MediaInfo m = cur();
         switch (act) {
@@ -318,7 +333,7 @@ public class IslandManager {
                 if (!demo && ctrl != null) ctrl.getTransportControls().skipToNext();
                 break;
             case ACT_PLAY:
-                onButton(BTN_PLAY);
+                onButton(BTN_PLAY, buzz);
                 break;
             case ACT_OPEN:
                 if (!demo) openApp();
@@ -389,6 +404,10 @@ public class IslandManager {
         else schedulePauseHide(true);
     }
 
+    boolean isVisible() {
+        return mode != HIDDEN;
+    }
+
     private void show(int m) {
         setMode(m);
     }
@@ -414,10 +433,11 @@ public class IslandManager {
             // rozwinięta zawsze na środku ekranu, nawet gdy aparat jest z boku
             return new int[]{w, view.expandedHeight(), -posX()};
         }
-        // zwinięta: aparat zostaje w tym samym miejscu, dodatkowe miejsce rośnie tylko w prawo
+        // zwinięta: układ liczy IslandView (symetrycznie albo jednostronnie przy aparacie z boku)
         int h = (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.CH));
-        int[] lr = view.collapsedHalves(h, (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.CW)));
-        return new int[]{lr[0] + lr[1], h, (lr[1] - lr[0]) / 2};
+        IslandView.CLayout L = view.collapsedLayout(h, (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.CW)));
+        // przesunięcie środka okna tak, żeby aparat wypadł dokładnie w L.camX
+        return new int[]{L.width, h, L.width / 2 - L.camX};
     }
 
     /** Usługa ułatwień dostępu podpięta/odpięta: przenieś okno nad pasek stanu albo z powrotem. */
@@ -546,10 +566,37 @@ public class IslandManager {
         added = false;
     }
 
+    /** Zmieniła się szerokość czasu na zwiniętej: dopasuj okno bez przeładowania ustawień. */
+    private void relayoutCollapsed() {
+        if (!added || mode != COLLAPSED || lp == null) return;
+        int[] sz = sizeFor(mode);
+        if (sz[0] == lp.width) return;
+        if (anim != null && anim.isRunning()) return;
+        lp.width = sz[0];
+        placeLp(sz[2]);
+        try {
+            addedWm.updateViewLayout(view, lp);
+        } catch (Exception ignored) {
+        }
+    }
+
     /** Ustawienia się zmieniły: przerysuj i przestaw okno od razu. */
     public void applyConfig() {
         h.post(() -> {
             view.reloadCfg();
+            // zmienione czasy chowania / "nie znika" działają od razu, a nie dopiero po następnym zdarzeniu
+            if (mode == COLLAPSED && !demo) {
+                h.removeCallbacks(tuck);
+                h.removeCallbacks(pauseHide);
+                MediaInfo m = cur();
+                if (m != null && m.playing) scheduleTuck(true);
+                else schedulePauseHide(true);
+            }
+            // przełączone chowanie w poziomie, gdy telefon leży poziomo
+            if (landscape) {
+                if (Cfg.b(ctx, Cfg.HIDE_LAND)) detach();
+                else if (!added && mode != HIDDEN) attach(mode, false);
+            }
             if (added && mode != HIDDEN) {
                 if (anim != null) anim.cancel();
                 int[] s = sizeFor(mode);

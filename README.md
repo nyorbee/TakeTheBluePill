@@ -21,7 +21,7 @@ Apps like DynamicSpot do this well, but they're closed source, with ads and paid
 
 ## Features
 
-- **Collapsed island** around the camera: cover art, an animated equalizer and (optionally) the remaining time. With the time on, the island grows only to the right, so the cover stays next to the camera.
+- **Collapsed island** around the camera: cover art, an animated equalizer and (optionally) the remaining time. With the time on, the cover and equalizer sit on the left and the time on the right of the camera, kept tight. On phones with the camera in a corner, everything moves to the side with room.
 - **Expanded island**: title (scrolls when too long), artist / podcast, block progress bar `███░░░`, elapsed and remaining time, big DOS-style keys «10 / ▐▐ / 30».
 - **Remaining time respects playback speed**: at 1.5x, 30 minutes left shows as `-20:00`, with a `1.5x` badge.
 - **7 equalizers**: bars, LED segments, Cubic Player (green/yellow/red), mirrored wave, falling peaks, oscilloscope, DOS shade characters `░▒▓█`. Or none.
@@ -30,8 +30,8 @@ Apps like DynamicSpot do this well, but they're closed source, with ads and paid
 - **Configurable gestures** on the collapsed and the expanded island: tap, double tap, hold, swipe left, swipe right. Each one can rewind, fast forward, skip, play / pause, open the player, hide, expand or collapse the island.
 - **Optional seeking** with the progress bar (off by default, so you don't skip by accident).
 - **Hiding rules**: the expanded island collapses after N seconds, the collapsed one can hide after N seconds and comes back on a new track or on pause / resume, and the island always hides when nothing is playing. It also hides in landscape (optional) and on the lock screen.
-- **Size and position** sliders, a "Fit to camera" button that reads the camera cut-out, and a **demo mode** that shows the real island while you change settings.
-- **Per-app filter**: the island shows only the players you tick (AntennaPod is ticked on first start).
+- **Size and position** sliders, a "Fit to camera" button that reads the camera cut-out, a gap-around-camera slider, and a **demo mode** that shows the real island while you change settings.
+- **Per-app filter**: the island shows only the players you pick (AntennaPod is picked on first start). New apps are added from a searchable list.
 - **Vibration** on keys and gestures (optional).
 - **First run setup** that walks you through every permission, with extra steps for Xiaomi / Redmi / Poco (HyperOS) and Samsung, and a link to [dontkillmyapp.com](https://dontkillmyapp.com) for other brands. Each step shows whether it's done, plus overall progress.
 - **Polish and English**: Polish on phones set to Polish, English everywhere else.

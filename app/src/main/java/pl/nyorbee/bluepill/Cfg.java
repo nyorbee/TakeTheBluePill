@@ -28,6 +28,7 @@ public final class Cfg {
     public static final String EW = "ew";                   // szerokość rozwiniętej, dp
     public static final String POSX = "posX";               // przesunięcie od środka, dp
     public static final String POSY = "posY";               // od góry ekranu, dp
+    public static final String CAM_GAP = "camGap";          // dodatkowy odstęp treści od aparatu, dp
     public static final String REW_BACK = "rewBack";        // s
     public static final String REW_FWD = "rewFwd";          // s
     public static final String SEEKBAR = "seekBar";         // pasek przewijalny
@@ -47,6 +48,7 @@ public final class Cfg {
     public static final String DTAP_E = "dtapE";
     public static final String HOLD_E = "holdE";
     public static final String HAPTIC = "haptic";           // wibracja przy przyciskach i gestach
+    public static final String HIDE_PAUSED_ONLY = "hidePausedOnly"; // gest "schowaj" tylko przy pauzie
     public static final String HIDE_LAND = "hideLand";      // chowaj w poziomie
     public static final String APPS = "apps";               // Set<String> dozwolone
     public static final String SEEN = "seen";               // Set<String> wykryte odtwarzacze

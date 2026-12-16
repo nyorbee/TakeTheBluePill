@@ -85,6 +85,7 @@ public class IslandView extends View {
             // na potwierdzenie (~0,3 s). Przyciski na rozwiniętej działają zawsze od razu.
             @Override
             public boolean onSingleTapUp(MotionEvent e) {
+                firstTapMode = mode;
                 if (onBtn(e) || dtapKey() == null) {
                     tapHandled = true;
                     tap(e.getX(), e.getY());
@@ -105,6 +106,14 @@ public class IslandView extends View {
             @Override
             public boolean onDoubleTap(MotionEvent e) {
                 tapHandled = false;
+                // GestureDetector i tak nastawia przytrzymanie na drugim dotknięciu; gdy podwójne
+                // stuknięcie schowa wyspę, palec "nie puszcza" okna i po chwili odpalało się
+                // przytrzymanie (np. play/pauza), które z powrotem pokazywało wyspę
+                noLong = true;
+                // pierwsze stuknięcie zmieniło już wyspę (np. rozwinęło zwiniętą): drugie szybkie
+                // stuknięcie trafia w inny stan, więc nie wykonujemy jego akcji (inaczej rozwinięcie
+                // od razu by się zwinęło albo odpaliło podwójne stuknięcie rozwiniętej)
+                if (mode != firstTapMode) return true;
                 String k = dtapKey();
                 if (onBtn(e) || k == null) {
                     // drugie szybkie stuknięcie to zwykłe stuknięcie (np. dwa razy «10)
@@ -117,6 +126,7 @@ public class IslandView extends View {
 
             @Override
             public void onLongPress(MotionEvent e) {
+                if (noLong || !isAttachedToWindow() || !mgr.isVisible()) return;
                 hot = 0;
                 invalidate();
                 mgr.onGesture(mode == IslandManager.EXPANDED ? Cfg.HOLD_E : Cfg.HOLD_C);
@@ -125,6 +135,8 @@ public class IslandView extends View {
     }
 
     private boolean tapHandled;
+    private int firstTapMode = -1;
+    private boolean noLong;   // po podwójnym stuknięciu nie ma przytrzymania aż do następnego dotknięcia
 
     private boolean onBtn(MotionEvent e) {
         return mode == IslandManager.EXPANDED && buttonAt(e.getX(), e.getY()) != 0;
@@ -329,28 +341,108 @@ public class IslandView extends View {
 
     private void drawCollapsed(Canvas c, int w, int h) {
         frame(c, w, h, 0, false);
-        // okładka po lewej
-        int s = ((h - 6 * u) / u) * u;
-        int cy = (h - s) / 2;
-        if (!drawCover(c, 3 * u, cy, s)) {
-            text(c, "♫", 3 * u + (s - cw()) / 2, (h - 16 * u) / 2, th.accent);
+        CLayout L = collapsedLayout(h, (int) Cfg.dp(getContext(), Cfg.i(getContext(), Cfg.CW)));
+        int s = L.cover;
+        if (!drawCover(c, L.coverX, (h - s) / 2, s)) {
+            text(c, "♫", L.coverX + (s - cw()) / 2, (h - 16 * u) / 2, th.accent);
         }
+        if (L.width != w && !morphing && relayout != null) post(relayout);
+        if (L.timeX >= 0) {
+            String rem = "-" + fmt(info.remainingMs());
+            // przy prawej krawędzi wyrównany do prawej, po stronie aparatu do lewej
+            int x = L.timeRight ? w - 4 * u - timeWidth(rem) : L.timeX;
+            drawTime(c, rem, x, h);
+        }
+        if (L.eqRight >= 0) drawEq(c, L.eqRight, 4 * u, h - 4 * u);
+    }
+
+    /** Rozkład zwiniętej wyspy: liczony w jednym miejscu dla rozmiaru okna i dla rysowania. */
+    static final class CLayout {
+        int width;       // szerokość okna
+        int camX;        // środek aparatu w oknie
+        int cover;       // bok okładki
+        int coverX;
+        int eqRight = -1;
+        int timeX = -1;
+        boolean timeRight;
+    }
+
+    /**
+     * Zwykle wyspa jest symetryczna wokół aparatu:
+     *   bez czasu:  okładka | aparat | equalizer,
+     *   z czasem:   okładka + equalizer | aparat | czas (ciasno, bez dodatkowej szerokości).
+     * Gdy aparat jest przy krawędzi ekranu i symetryczna wyspa by się nie zmieściła,
+     * cała zawartość idzie na stronę, po której jest miejsce:
+     *   aparat z lewej:  aparat | okładka + equalizer + czas,
+     *   aparat z prawej: okładka + equalizer + czas | aparat.
+     */
+    CLayout collapsedLayout(int h, int baseW) {
         Context ctx = getContext();
         boolean eq = Cfg.b(ctx, Cfg.SHOW_EQ);
-        if (Cfg.b(ctx, Cfg.COL_TIME) && info.durationMs > 0) {
-            // z czasem (symetrycznie): okładka + equalizer | aparat | czas
-            String rem = "-" + fmt(info.remainingMs());
-            drawTime(c, rem, w - 4 * u - timeWidth(rem), h);
-            if (eq) {
-                int camL = w / 2 - cameraHalf(h) - 3 * u;      // equalizer dosunięty do aparatu z lewej
-                if (camL - eqWidth() >= 3 * u + s + 2 * u) drawEq(c, camL, 4 * u, h - 4 * u);
+        boolean time = Cfg.b(ctx, Cfg.COL_TIME) && (info == null || info.durationMs > 0);
+        int gap = 4 * u;
+        int camHalf = cameraHalf(h);
+        int cam = camHalf + 3 * u + (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.CAM_GAP));  // od środka aparatu do treści
+        cam = Math.max(camHalf, cam);
+        int s = ((h - 6 * u) / u) * u;
+        int eqW = eq ? eqWidth() : 0;
+        // szerokość z faktycznie wyświetlanego czasu (najmniej jak "-00:00"); gdy się zmieni
+        // liczba znaków (np. z -1:00:00 na -59:59), okno przeliczy się samo w drawCollapsed
+        int tc = time ? timeCells() : 0;
+        laidCells = tc;
+        int tw = time ? timeWidthCells(tc) : 0;
+
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        getContext().getSystemService(android.view.WindowManager.class).getDefaultDisplay().getRealMetrics(dm);
+        int screenW = dm.widthPixels;
+        int camScreen = screenW / 2 + (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.POSX));
+        int edge = (int) Cfg.dp(ctx, 4);
+
+        CLayout L = new CLayout();
+        L.cover = s;
+        int leftNeed, rightNeed;
+        if (time) {
+            leftNeed = 3 * u + s + (eq ? gap + eqW : 0) + cam;
+            rightNeed = cam + tw + 4 * u;
+        } else {
+            leftNeed = 3 * u + s + cam;
+            rightNeed = cam + (eq ? eqW : 0) + 4 * u;
+        }
+        int half = Math.max(leftNeed, rightNeed);
+        if (!time) half = Math.max(half, baseW / 2);
+        if (camScreen - half >= edge && camScreen + half <= screenW - edge) {
+            L.width = 2 * half;
+            L.camX = half;
+            L.coverX = 3 * u;
+            if (time) {
+                L.timeX = L.width - 4 * u - tw;
+                L.timeRight = true;
+                if (eq) L.eqRight = L.coverX + s + gap + eqW;     // equalizer tuż przy okładce
+            } else if (eq) {
+                L.eqRight = L.width - 4 * u;
             }
-            return;
+            return L;
         }
-        // bez czasu: equalizer przy prawej krawędzi
-        if (eq && w - 4 * u - eqWidth() >= 3 * u + s + 2 * u) {
-            drawEq(c, w - 4 * u, 4 * u, h - 4 * u);
+        // aparat przy krawędzi ekranu: wszystko po jednej stronie
+        boolean camLeft = camScreen < screenW / 2;
+        if (camLeft) {
+            L.camX = 3 * u + camHalf;
+            int x = L.camX + cam;
+            L.coverX = x;
+            x += s;
+            if (eq) { x += gap + eqW; L.eqRight = x; }
+            if (time) { x += gap; L.timeX = x; x += tw; }
+            L.width = x + 4 * u;
+        } else {
+            int x = 3 * u;
+            L.coverX = x;
+            x += s;
+            if (eq) { x += gap + eqW; L.eqRight = x; }
+            if (time) { x += gap; L.timeX = x; x += tw; }
+            L.camX = x + cam;
+            L.width = L.camX + camHalf + 3 * u;
         }
+        return L;
     }
 
     /** Szerokość czasu na zwiniętej: znaki + odstęp po minusie. */
@@ -362,6 +454,18 @@ public class IslandView extends View {
 
     private int timeAdvance() {
         return cw() + u;
+    }
+
+    int laidCells = -1;
+    Runnable relayout;
+
+    private int timeCells() {
+        int n = info != null ? cells("-" + fmt(info.remainingMs())) : 6;
+        return Math.max(6, n);
+    }
+
+    private int timeWidthCells(int n) {
+        return n * timeAdvance() - u + boldOff() + 2 * u;
     }
 
     private int timeWidth(String t) {
@@ -408,38 +512,13 @@ public class IslandView extends View {
             android.view.WindowManager wm = getContext().getSystemService(android.view.WindowManager.class);
             android.view.DisplayCutout cut = wm.getDefaultDisplay().getCutout();
             if (cut != null && !cut.getBoundingRects().isEmpty()) {
+                // prostokąt wycięcia bywa większy niż sam otwór; bierzemy krótszy bok
                 Rect r = cut.getBoundingRects().get(0);
-                return r.width() / 2;
+                return Math.min(r.width(), r.height()) / 2;
             }
         } catch (Exception ignored) {
         }
         return (int) (h * 0.35f);
-    }
-
-    /**
-     * Lewa i prawa połowa zwiniętej wyspy liczone od środka aparatu (zawsze równe).
-     * Bez czasu: okładka | aparat | equalizer. Z czasem: okładka + equalizer | aparat | czas,
-     * bo okładka z equalizerem zajmuje mniej więcej tyle co czas, więc wyspa wychodzi symetryczna.
-     */
-    int[] collapsedHalves(int h, int baseW) {
-        Context ctx = getContext();
-        int cam = cameraHalf(h) + 3 * u;
-        int s = ((h - 6 * u) / u) * u;
-        boolean eq = Cfg.b(ctx, Cfg.SHOW_EQ);
-        boolean time = Cfg.b(ctx, Cfg.COL_TIME);
-        int left, right;
-        if (time) {
-            // okładka + equalizer | aparat | czas
-            left = 3 * u + s + cam + (eq ? 4 * u + eqWidth() : 0);
-            right = cam + 3 * u + timeWidth(info != null && info.durationMs >= 3600000 ? "-0:00:00" : "-00:00") + 4 * u;
-        } else {
-            // okładka | aparat | equalizer
-            left = 3 * u + s + cam;
-            right = cam + 4 * u + (eq ? eqWidth() : 0);
-        }
-        // zawsze równo wyśrodkowana na aparacie; ustawiona szerokość to minimum
-        int half = Math.max(baseW / 2, Math.max(left, right));
-        return new int[]{half, half};
     }
 
     static final int EQ_GREEN = 0xFF55FF55, EQ_YELLOW = 0xFFFFFF55, EQ_RED = 0xFFFF5555;
@@ -708,6 +787,12 @@ public class IslandView extends View {
     @Override
     protected void onDetachedFromWindow() {
         removeCallbacks(tick);
+        // okno zdjęte w trakcie dotyku: skasuj czekające przytrzymanie / stuknięcie
+        long t = SystemClock.uptimeMillis();
+        MotionEvent cancel = MotionEvent.obtain(t, t, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+        gd.onTouchEvent(cancel);
+        cancel.recycle();
+        tapHandled = false;
         super.onDetachedFromWindow();
     }
 
@@ -738,6 +823,7 @@ public class IslandView extends View {
     public boolean onTouchEvent(MotionEvent e) {
         boolean expanded = mode == IslandManager.EXPANDED && !morphing && info != null;
         int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) noLong = false;   // onDoubleTap ustawi z powrotem przy tym samym dotknięciu
         if (a == MotionEvent.ACTION_OUTSIDE) {
             if (expanded) mgr.onTapExpandedOutside();
             return false;

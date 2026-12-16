@@ -204,6 +204,7 @@
     <div id="gestCol"></div>
     <p class="row yel" data-t="g_exp">Rozwinięta wyspa (poza przyciskami):</p>
     <div id="gestExp"></div>
+    <span class="chk" data-b="hidePausedOnly" data-t="hidePausedOnly">„Schowaj wyspę” działa tylko przy pauzie (podczas odtwarzania gest nic nie robi)</span>
   </fieldset>
 
   <fieldset>
@@ -277,6 +278,7 @@ const EN = {
  "fitcam": "Fit to camera",
  "lg_beh": "═ BEHAVIOUR ═",
  "haptic": "Vibrate on buttons and gestures",
+ "hidePausedOnly": "\"Hide island\" works only when paused (does nothing while playing)",
  "hideLand": "Hide the island in landscape",
  "colTime": "Remaining time on the collapsed island (after the equalizer)",
  "seekBar": "Seek with the progress bar (tap or drag)",
@@ -404,6 +406,7 @@ const SIZE = [
   { k:'ew', l:L('Szerokość rozwiniętej','Expanded width'), min:200, max:480, step:2, u:' dp', demo:'exp' },
   { k:'posX', l:L('Położenie w poziomie (od środka)','Horizontal position (from center)'), min:-200, max:200, step:1, u:' dp', demo:'col' },
   { k:'posY', l:L('Położenie od góry ekranu','Position from top of screen'), min:0, max:150, step:1, u:' dp', demo:'col' },
+  { k:'camGap', l:L('Odstęp treści od aparatu','Gap between content and camera'), min:-10, max:30, step:1, u:' dp', demo:'col' },
 ];
 const BEH1 = [
   { k:'rewBack', l:L('Przewijanie wstecz «','Rewind «'), min:5, max:120, step:5, u:' s' },
@@ -412,7 +415,7 @@ const BEH1 = [
 ];
 const BEH2 = [
   { k:'colTimeout', l:L('Zwinięta chowa się po','Collapsed hides after'), min:3, max:120, step:1, u:' s' },
-  { k:'pauseHide', l:L('Po pauzie chowa się po','After pause hides after'), min:0, max:60, step:1, u:' s', zero:L('od razu','instantly') },
+  { k:'pauseHide', l:L('Po pauzie chowa się po','After pause hides after'), min:0, max:60, step:1, u:' s', zero:L('nigdy','never') },
 ];
 
 function rowHtml(r) {
