@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
             try {
                 Activity c = MainActivity.this;
                 for (String k : new String[]{Cfg.SCALE, Cfg.CW, Cfg.CH, Cfg.EW, Cfg.POSX, Cfg.POSY,
-                        Cfg.REW_BACK, Cfg.REW_FWD, Cfg.EXP_TIMEOUT, Cfg.COL_TIMEOUT, Cfg.PAUSE_HIDE, Cfg.EQ_STYLE, Cfg.SWIPE_L, Cfg.SWIPE_R, Cfg.TAP_C, Cfg.DTAP_C, Cfg.HOLD_C, Cfg.TAP_E, Cfg.DTAP_E, Cfg.HOLD_E}) {
+                        Cfg.REW_BACK, Cfg.REW_FWD, Cfg.EXP_TIMEOUT, Cfg.COL_TIMEOUT, Cfg.PAUSE_HIDE, Cfg.EQ_STYLE, Cfg.THEME, Cfg.SWIPE_L, Cfg.SWIPE_R, Cfg.TAP_C, Cfg.DTAP_C, Cfg.HOLD_C, Cfg.TAP_E, Cfg.DTAP_E, Cfg.HOLD_E}) {
                     o.put(k, Cfg.i(c, k));
                 }
                 for (String k : new String[]{Cfg.SEEKBAR, Cfg.NEVER_HIDE, Cfg.SHOW_ALL, Cfg.COL_TIME, Cfg.SHOW_EQ, Cfg.HAPTIC, Cfg.HIDE_LAND}) {

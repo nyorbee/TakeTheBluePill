@@ -23,7 +23,7 @@ import java.util.Random;
 public class IslandView extends View {
 
     // paleta DOS
-    private Theme th = Theme.DOS[1];
+    private Theme th = Theme.ALL[0];
 
     private final IslandManager mgr;
     private final Paint tp = new Paint();
@@ -42,6 +42,8 @@ public class IslandView extends View {
 
     private Bitmap colorSrc;
     private int coverBg;
+    private Bitmap themeSrc;
+    private Theme coverTheme;
 
     // wizualizer
     private final float[] viz = new float[6];
@@ -141,6 +143,7 @@ public class IslandView extends View {
         u = Math.max(1, Math.min(4, Cfg.i(c, Cfg.SCALE)));
         tp.setTextSize(16 * u);
         colorSrc = null;
+        themeSrc = null;
         updateBg();
         requestLayout();
         invalidate();
@@ -207,16 +210,27 @@ public class IslandView extends View {
 
     private void updateBg() {
         Context c = getContext();
-        if ("cover".equals(Cfg.s(c, Cfg.COLOR_MODE)) && info != null && info.cover != null) {
-            if (colorSrc != info.cover) {
-                colorSrc = info.cover;
-                coverBg = coverColor(info.cover);
+        String mode = Cfg.s(c, Cfg.COLOR_MODE);
+        Bitmap cov = info != null ? info.cover : null;
+        if ("theme".equals(mode) || ("coverTheme".equals(mode) && cov == null)) {
+            // gotowy motyw (bez okładki tryb "do okładki" bierze wybrany motyw)
+            th = Theme.byIndex(Cfg.i(c, Cfg.THEME));
+        } else if ("coverTheme".equals(mode)) {
+            if (themeSrc != cov) {
+                themeSrc = cov;
+                coverTheme = Theme.forCover(cov);
             }
-            bg = coverBg;
+            th = coverTheme;
+        } else if ("cover".equals(mode) && cov != null) {
+            if (colorSrc != cov) {
+                colorSrc = cov;
+                coverBg = coverColor(cov);
+            }
+            th = Theme.forBg(coverBg);
         } else {
-            bg = Cfg.color(c);
+            th = Theme.forBg(Cfg.color(c));
         }
-        th = Theme.forBg(bg);
+        bg = th.bg;
     }
 
     /** Kolor z okładki: najczęstszy nasycony odcień, przyciemniony, żeby żółty tekst był czytelny. */

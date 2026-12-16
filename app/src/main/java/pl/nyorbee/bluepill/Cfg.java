@@ -19,7 +19,8 @@ public final class Cfg {
     public static final String ANTENNAPOD = "de.danoeh.antennapod";
 
     // klucze
-    public static final String COLOR_MODE = "colorMode";   // "custom" / "cover"
+    public static final String COLOR_MODE = "colorMode";   // "theme" / "coverTheme" / "custom" / "cover"
+    public static final String THEME = "theme";             // indeks w Theme.ALL
     public static final String COLOR = "color";             // "#0000AA"
     public static final String SCALE = "scale";             // 1..4 (piksel VGA = tyle px)
     public static final String CW = "cw";                   // szerokość zwiniętej, dp
@@ -104,7 +105,7 @@ public final class Cfg {
 
     static String defStr(String k) {
         switch (k) {
-            case COLOR_MODE: return "custom";
+            case COLOR_MODE: return "theme";
             case COLOR: return "#0000AA";
         }
         return "";

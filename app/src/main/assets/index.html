@@ -55,6 +55,10 @@
   .swatches { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
   .swatches div { width:40px; height:30px; border:2px solid var(--blk); text-align:center; line-height:26px; }
   .swatches div b { font-weight:normal; }
+  .themes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0; }
+  .themes div { padding:6px 8px; border:3px solid transparent; outline:2px solid #000; cursor:pointer; min-height:58px; }
+  .themes div.sel { border-color:var(--hi); }
+  .themes div i { display:block; font-style:normal; }
   .swatches div.sel { border-color:var(--hi); }
   #wheel { display:block; margin:8px auto; touch-action:pan-y; image-rendering:pixelated; }
   #preview { display:inline-block; width:60px; height:22px; vertical-align:middle; border:2px solid var(--fg); margin-left:8px; }
@@ -121,17 +125,23 @@
 
   <fieldset>
     <legend data-t="lg_color">═ KOLOR WYSPY ═</legend>
+    <span class="radio" data-cm="theme" data-t="cm_theme">Motyw z epoki DOS-a</span>
+    <span class="radio" data-cm="coverTheme" data-t="cm_coverTheme">Motyw dobrany do okładki</span>
     <span class="radio" data-cm="custom" data-t="cm_custom">Własny kolor</span>
     <span class="radio" data-cm="cover" data-t="cm_cover">Kolor z okładki</span>
+    <div id="themeBox">
+      <div class="themes" id="themes"></div>
+    </div>
+    <p id="coverThemeNote" class="dim hidden" data-t="coverThemeNote">Przy każdej okładce aplikacja liczy, jakich kolorów DOS jest w niej najwięcej, i wybiera motyw, którego tło pasuje do koloru dominującego, a akcent do drugiego. Bez okładki używa motywu zaznaczonego niżej.</p>
     <div id="customBox">
       <p class="row">HEX: <input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off"><span id="preview"></span></p>
-      <p class="dim" data-t="themes">Motywy DOS (kolory napisów dobrane do tła):</p>
+      <p class="dim" data-t="palette">Paleta DOS (kolory napisów dobierają się same do jasności tła):</p>
       <div class="swatches" id="sw"></div>
       <canvas id="wheel" width="220" height="220"></canvas>
       <div class="row"><div class="lbl" data-t="bright">Jasność <em id="vval"></em></div>
         <div class="ctl"><div class="rw"><input type="range" id="vslider" min="0" max="100"></div></div></div>
     </div>
-    <p id="coverNote" class="dim hidden" data-t="coverNote">Kolor bierze się z okładki i jest przyciemniany, żeby żółty tekst był czytelny.</p>
+    <p id="coverNote" class="dim hidden" data-t="coverNote">Kolor bierze się z okładki i jest przyciemniany, a kolory napisów dobierają się same.</p>
   </fieldset>
 
   <fieldset>
@@ -207,6 +217,10 @@ const LANG = (A.lang && A.lang()) || 'pl';
 const PL = LANG === 'pl';
 const L = (pl, en) => PL ? pl : en;
 const EN = {
+ "cm_theme": "DOS-era theme",
+ "cm_coverTheme": "Theme matched to cover art",
+ "coverThemeNote": "For every cover the app counts which DOS colors it has the most of, and picks the theme whose background matches the main color and whose accent matches the second one. Without a cover it uses the theme selected below.",
+ "palette": "DOS palette (text colors adapt to the background brightness):",
  "gest_note": "On the expanded island the «, play and » buttons always work the same. Touching outside the island always collapses it. If you set a double tap, a single tap reacts with a short delay (about 0.3 s) because the phone waits for a second tap.",
  "g_col": "Collapsed island:",
  "g_exp": "Expanded island (outside the buttons):",
@@ -229,7 +243,7 @@ const EN = {
  "cm_cover": "Color from cover art",
  "themes": "DOS themes (text colors matched to the background):",
  "bright": "Brightness <em id=\"vval\"></em>",
- "coverNote": "The color is taken from the cover art and darkened so the text stays readable.",
+ "coverNote": "The color is taken from the cover art and darkened, text colors adapt automatically.",
  "showEq": "Equalizer on the collapsed island",
  "eq0": "Bars",
  "eq1": "LED segment bars",
@@ -492,12 +506,28 @@ document.addEventListener('click', e => {
 // ---------- kolor ----------
 const DOS16 = ['#000000','#0000AA','#00AA00','#00AAAA','#AA0000','#AA00AA','#AA5500','#AAAAAA',
                '#555555','#5555FF','#55FF55','#55FFFF','#FF5555','#FF55FF','#FFFF55','#FFFFFF'];
-// kolor tytułu i podtytułu dla każdego motywu (to samo co Theme.java)
-const TT = { '#000000':['#FFFFFF','#AAAAAA'], '#0000AA':['#FFFF55','#AAAAAA'], '#00AA00':['#FFFFFF','#000000'], '#00AAAA':['#000000','#0000AA'],
-  '#AA0000':['#FFFF55','#FFAAAA'], '#AA00AA':['#FFFFFF','#FFAAFF'], '#AA5500':['#FFFF55','#000000'], '#AAAAAA':['#000000','#555555'],
-  '#555555':['#FFFFFF','#AAAAAA'], '#5555FF':['#FFFFFF','#0000AA'], '#55FF55':['#000000','#005500'], '#55FFFF':['#000000','#005555'],
-  '#FF5555':['#FFFFFF','#550000'], '#FF55FF':['#000000','#550055'], '#FFFF55':['#000000','#555555'], '#FFFFFF':['#000000','#555555'] };
-$('sw').innerHTML = DOS16.map(c => '<div data-c="' + c + '" style="background:' + c + '"><b style="color:' + TT[c][0] + '">A</b><b style="color:' + TT[c][1] + '">b</b></div>').join('');
+// motywy z epoki: [id, nazwa PL, nazwa EN, tło, tytuł, podtytuł] – ta sama kolejność co Theme.ALL
+const THEMES = [
+  ['nc', 'Norton Commander', 'Norton Commander', '#0000AA', '#FFFF55', '#55FFFF'],
+  ['tp7', 'Turbo Pascal 7', 'Turbo Pascal 7', '#0000AA', '#FFFF55', '#AAAAAA'],
+  ['edit', 'MS-DOS Edit / QBasic', 'MS-DOS Edit / QBasic', '#0000AA', '#FFFFFF', '#AAAAAA'],
+  ['award', 'Award BIOS', 'Award BIOS', '#0000AA', '#FFFF55', '#FF5555'],
+  ['ami', 'AMI BIOS', 'AMI BIOS', '#AAAAAA', '#0000AA', '#000000'],
+  ['tv', 'Turbo Vision', 'Turbo Vision', '#AAAAAA', '#000000', '#00AA00'],
+  ['tverr', 'Turbo Vision – błąd', 'Turbo Vision – error', '#AA0000', '#FFFFFF', '#FFFF55'],
+  ['tvhelp', 'Turbo Vision – pomoc', 'Turbo Vision – help', '#00AAAA', '#000000', '#0000AA'],
+  ['prompt', 'Wiersz poleceń DOS', 'DOS prompt', '#000000', '#FFFFFF', '#AAAAAA'],
+  ['mono', 'Monitor zielony', 'Green monitor', '#000000', '#55FF55', '#00AA00'],
+  ['amber', 'Monitor bursztynowy', 'Amber monitor', '#000000', '#FFB000', '#C08000'],
+  ['bsod', 'Niebieski ekran Win 9x', 'Win 9x blue screen', '#0000AA', '#FFFFFF', '#AAAAAA'],
+];
+$('themes').innerHTML = THEMES.map((t, i) => '<div data-th="' + i + '" style="background:' + t[3] + '"><i style="color:' + t[4] + '">' + (PL ? t[1] : t[2]) +
+  '</i><i style="color:' + t[5] + '">C:\\&gt;_ 12:30</i></div>').join('');
+$('themes').onclick = e => {
+  const d = e.target.closest('[data-th]'); if (!d) return;
+  cfg.theme = +d.dataset.th; A.set('theme', d.dataset.th); syncColorMode(); autoDemo(null);
+};
+$('sw').innerHTML = DOS16.map(c => '<div data-c="' + c + '" style="background:' + c + '"></div>').join('');
 $('sw').onclick = e => { const d = e.target.closest('[data-c]'); if (d) setColor(d.dataset.c, true); };
 
 document.querySelectorAll('.radio[data-cm]').forEach(el => {
@@ -505,8 +535,12 @@ document.querySelectorAll('.radio[data-cm]').forEach(el => {
 });
 function syncColorMode() {
   document.querySelectorAll('.radio[data-cm]').forEach(el => el.classList.toggle('on', el.dataset.cm === cfg.colorMode));
-  $('customBox').classList.toggle('hidden', cfg.colorMode !== 'custom');
-  $('coverNote').classList.toggle('hidden', cfg.colorMode !== 'cover');
+  const m = cfg.colorMode;
+  $('customBox').classList.toggle('hidden', m !== 'custom');
+  $('coverNote').classList.toggle('hidden', m !== 'cover');
+  $('themeBox').classList.toggle('hidden', m !== 'theme' && m !== 'coverTheme');
+  $('coverThemeNote').classList.toggle('hidden', m !== 'coverTheme');
+  document.querySelectorAll('[data-th]').forEach(d => d.classList.toggle('sel', +d.dataset.th === +cfg.theme));
 }
 
 function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
