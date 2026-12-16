@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="listener_label">TakeTheBluePill – wyspa</string>
-    <string name="access_desc">Pozwala wyświetlać wyspę nad paskiem stanu, żeby stuknięcie w nią nie ściągało zasłony powiadomień. Nie czyta zawartości ekranu.</string>
-    <string name="no_title">(bez tytułu)</string>
-    <string name="demo_title">Odc. 214: Źdźbło, żółć i łosoś – czyli wszystko o niczym</string>
-    <string name="demo_sub">O niczym · DEMO</string>
-    <string name="demo_cover">demo_cover.png</string>
-</resources>
