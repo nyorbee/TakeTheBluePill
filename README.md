@@ -80,4 +80,4 @@ MIT (the font keeps its own CC BY-SA 4.0 license)
 
 ## Author
 
-Made by [IT Guy](https://www.facebook.com/ajtiguy)
+Made by [IT Guy](https://itguy.com.pl)
