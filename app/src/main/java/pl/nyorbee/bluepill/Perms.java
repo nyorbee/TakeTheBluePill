@@ -84,7 +84,9 @@ public final class Perms {
     }
 
     public static boolean requiredOk(Context c) {
-        return notifGranted(c) && accessGranted(c);
+        // ułatwienia dostępu są zalecane (wyspa nad paskiem stanu, wokół aparatu); bez nich
+        // wystarczy wyświetlanie nad innymi aplikacjami i wyspa wisi tuż pod paskiem stanu
+        return notifGranted(c) && (accessGranted(c) || overlayGranted(c));
     }
 
     public static JSONObject status(Context c) {
@@ -149,9 +151,9 @@ public final class Perms {
                         new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)};
                 break;
             case "battery":
-                tries = new Intent[]{
-                        new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + pkg)),
-                        new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)};
+                // bez uprawnienia REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (Google Play go nie lubi):
+                // informacje o aplikacji → Bateria → Bez ograniczeń, a w razie czego lista optymalizacji
+                tries = new Intent[]{appDetails(a), new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)};
                 break;
             case "hyperbat": {
                 Intent i = new Intent();

@@ -53,8 +53,8 @@ Apps like DynamicSpot do this well, but they're closed source, with ads and paid
 | Permission | Why |
 |---|---|
 | Notification access | The only way for an app to see what's playing (title, cover, position) and to control the player. Notification content is not read. |
-| Accessibility | Lets the island sit **above** the status bar. Without it, tapping the island would pull down the notification shade. The service does not read the screen. |
-| Display over other apps | Recommended. Fallback when accessibility is off, and helps opening the player with a hold. |
+| Accessibility (optional, recommended) | Lets the island sit **above** the status bar, around the camera. Without it, the island hangs just below the status bar. The service does not read the screen and you're asked for consent first. |
+| Display over other apps | Needed if accessibility is off. Also helps opening the player with a hold. |
 | Unrestricted battery | So Android doesn't kill the app in the background. |
 
 On Android 13 and newer, apps installed outside the Play Store can't get notification access or accessibility until you allow it: **App info → ⋮ → Allow restricted settings**. The setup screen tells you when and has a button for it.
@@ -80,6 +80,10 @@ Plain Java, no external libraries. The island is drawn on a `Canvas`, and the se
 ## Credits
 
 Font: **Px437 IBM VGA 8x16** from [The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/) by VileR, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (`app/src/main/assets/vga-LICENSE.txt`).
+
+## Privacy
+
+No data is collected or shared, and the app has no internet permission. See [PRIVACY.md](PRIVACY.md).
 
 ## License
 

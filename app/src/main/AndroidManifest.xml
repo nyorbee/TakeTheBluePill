@@ -3,8 +3,6 @@
 
     <!-- rysowanie wyspy nad innymi aplikacjami -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- prośba o "bateria bez ograniczeń" -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- krótka wibracja przy przyciskach i gestach -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

@@ -120,7 +120,7 @@
   <p data-t="wintro">Przejdź kroki po kolei. Każdy przycisk otwiera właściwe ustawienia, a po powrocie status sprawdza się sam. Części ustawień producenta telefon nie zdradza, więc te potwierdzasz przyciskiem <span class="hi">[&nbsp;Zrobione&nbsp;]</span>.</p>
   <div class="prog" id="wprog"></div>
   <div id="steps"></div>
-  <p id="wreq" class="warn hidden" data-t="wreq">Kroki 1 i 2 są wymagane, bez nich wyspa nie zadziała.</p>
+  <p id="wreq" class="warn hidden" data-t="wreq">Wymagany jest krok 1 oraz krok 2 albo 3. Bez nich wyspa nie zadziała.</p>
   <button class="btn big" id="wnext" data-t="wnext">Dalej → ustawienia</button>
 </main>
 
@@ -261,6 +261,18 @@
 </main>
 
 
+<div class="modal hidden" id="accModal">
+  <div class="win">
+    <div class="wt" data-t="acc_t">═ Ułatwienia dostępu ═</div>
+    <div class="wb">
+      <p data-t="acc_p1">TakeTheBluePill używa usługi ułatwień dostępu (AccessibilityService) tylko po to, żeby położyć wyspę <b>nad</b> paskiem stanu, wokół aparatu. Zwykłe okno leży pod paskiem stanu i stuknięcie w wyspę ściągałoby zasłonę powiadomień.</p>
+      <p data-t="acc_p2">Usługa <b>nie</b> czyta zawartości ekranu, nie widzi, co wpisujesz, i niczego nie klika za ciebie. Aplikacja nie ma dostępu do internetu, więc żadne dane nie opuszczają telefonu.</p>
+      <p data-t="acc_p3">Możesz z tego zrezygnować: wtedy wyspa wisi tuż pod paskiem stanu (potrzebne jest wyświetlanie nad innymi aplikacjami). Usługę wyłączysz w każdej chwili w ustawieniach ułatwień dostępu.</p>
+    </div>
+    <div class="wf"><button class="btn" id="accNo" data-t="acc_no">Nie teraz</button> <button class="btn" id="accYes" data-t="acc_yes">Zgadzam się</button></div>
+  </div>
+</div>
+
 <div class="modal hidden" id="impModal">
   <div class="win">
     <div class="wt" data-t="imp_t">═ Import ustawień ═</div>
@@ -295,7 +307,7 @@ const EN = {
  "g_col": "Collapsed island:",
  "g_exp": "Expanded island (outside the buttons):",
  "h1": "═══ FIRST RUN SETUP ═══",
- "wreq": "Steps 1 and 2 are required. Without them the island won't work.",
+ "wreq": "Step 1 and either step 2 or 3 are required. Without them the island won't work.",
  "wnext": "Next → settings",
  "permwarn": "!!! Missing permissions. The island won't work. <u id=\"permfix\">Open setup</u>",
  "lg_status": "═ STATUS ═",
@@ -338,6 +350,12 @@ const EN = {
  "bkExp": "Export to file",
  "bkImp": "Import from file",
  "imp_t": "═ Import settings ═",
+ "acc_t": "═ Accessibility ═",
+ "acc_p1": "TakeTheBluePill uses the accessibility service (AccessibilityService) only to place the island <b>above</b> the status bar, around the camera. A normal window sits under the status bar, and tapping the island would pull down the notification shade.",
+ "acc_p2": "The service does <b>not</b> read screen content, doesn't see what you type and doesn't tap anything for you. The app has no internet access, so no data ever leaves the phone.",
+ "acc_p3": "You can skip it: then the island hangs just below the status bar (display over other apps is needed). You can turn the service off at any time in accessibility settings.",
+ "acc_no": "Not now",
+ "acc_yes": "I agree",
  "imp_no": "Cancel",
  "imp_yes": "Replace",
  "fitcam": "Fit to camera",
@@ -386,15 +404,15 @@ function stepsFor(vendor, brand) {
           'This is how the island knows what\'s playing, the cover art and the time left. It doesn\'t read notification content. Turn on <span class="hi">TakeTheBluePill</span> in the list.'),
       extra:RESTRICTED },
     access: { t:L('Ułatwienia dostępu','Accessibility'),
-      d:L('Dzięki temu wyspa leży <span class="hi">nad</span> paskiem stanu i stuknięcie w nią nie ściąga zasłony powiadomień. Usługa nie czyta zawartości ekranu. Włącz <span class="hi">TakeTheBluePill</span> i potwierdź.',
-          'This puts the island <span class="hi">above</span> the status bar, so tapping it doesn\'t pull down the notification shade. The service doesn\'t read screen content. Turn on <span class="hi">TakeTheBluePill</span> and confirm.'),
+      d:L('Zalecane. Dzięki temu wyspa leży <span class="hi">nad</span> paskiem stanu, wokół aparatu, a stuknięcie w nią nie ściąga zasłony powiadomień. Usługa nie czyta zawartości ekranu. Bez niej wyspa wisi tuż pod paskiem stanu (wtedy potrzebny jest krok 3).',
+          'Recommended. This puts the island <span class="hi">above</span> the status bar, around the camera, and tapping it doesn\'t pull down the notification shade. The service doesn\'t read screen content. Without it the island hangs just below the status bar (then step 3 is needed).'),
       extra:RESTRICTED },
     overlay: { t:L('Wyświetlanie nad innymi aplikacjami','Display over other apps'),
-      d:L('Zalecane. Pomaga otwierać odtwarzacz przytrzymaniem wyspy i jest zapasem, gdyby system wyłączył ułatwienia dostępu.',
-          'Recommended. Helps open the player by holding the island and is a fallback if the system turns accessibility off.') },
+      d:L('Wymagane, jeśli nie włączasz ułatwień dostępu: wtedy wyspa wisi tuż pod paskiem stanu. Poza tym pomaga otwierać odtwarzacz przytrzymaniem wyspy i jest zapasem, gdyby system wyłączył ułatwienia dostępu.',
+          'Required if you don\'t turn on accessibility: then the island hangs just below the status bar. It also helps open the player by holding the island and is a fallback if the system turns accessibility off.') },
     battery: { t:L('Bateria bez ograniczeń','Unrestricted battery'),
-      d:L('Systemowa optymalizacja baterii. Potwierdź „Zezwól”, żeby Android nie usypiał aplikacji.',
-          'System battery optimization. Confirm “Allow” so Android doesn\'t put the app to sleep.') },
+      d:L('Żeby Android nie usypiał aplikacji. W informacjach o aplikacji wybierz <span class="hi">Bateria</span> → <span class="hi">Bez ograniczeń</span>. Jeśli otworzy się lista optymalizacji baterii, znajdź TakeTheBluePill i wybierz <span class="hi">Nie optymalizuj</span>.',
+          'So Android doesn\'t put the app to sleep. In app info choose <span class="hi">Battery</span> → <span class="hi">Unrestricted</span>. If the battery optimization list opens instead, find TakeTheBluePill and choose <span class="hi">Don\'t optimize</span>.') },
     hyperbat: { t:L('Oszczędzanie baterii HyperOS','HyperOS battery saver'),
       d:L('HyperOS ma osobne ustawienie. Wybierz <span class="hi">Bez ograniczeń</span>.',
           'HyperOS has its own setting. Choose <span class="hi">No restrictions</span>.') },
@@ -442,6 +460,8 @@ function renderWizard(st) {
 
 document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
+  // przed ustawieniami ułatwień dostępu osobne okno z wyjaśnieniem i zgodą (wymóg Google Play)
+  if (o && o.dataset.open === 'access') { $('accModal').classList.remove('hidden'); return; }
   if (o) { A.open(o.dataset.open); return; }
   const m = e.target.closest('[data-mark]');
   if (m) { const st = JSON.parse(A.status()); const s = st.steps.find(x => x.id === m.dataset.mark);
@@ -450,7 +470,7 @@ document.addEventListener('click', e => {
 
 $('wnext').onclick = () => {
   const st = JSON.parse(A.status());
-  if (!st.required && !confirm(L('Bez kroków 1 i 2 wyspa nie zadziała. Przejść mimo to?', 'Without steps 1 and 2 the island won\'t work. Continue anyway?'))) return;
+  if (!st.required && !confirm(L('Bez kroku 1 oraz kroku 2 albo 3 wyspa nie zadziała. Przejść mimo to?', 'Without step 1 and step 2 or 3 the island won\'t work. Continue anyway?'))) return;
   A.setupFinished(); show('settings');
 };
 $('openwiz').onclick = () => show('wizard');
@@ -859,7 +879,7 @@ function loadProfile() {
   applyCfg(c);
 }
 function syncTrap() {
-  const t = !!prof || !$('impModal').classList.contains('hidden') || !$('appsModal').classList.contains('hidden');
+  const t = !!prof || ['impModal', 'appsModal', 'accModal'].some(id => !$(id).classList.contains('hidden'));
   if (t !== lastTrap && A.backTrap) { lastTrap = t; A.backTrap(t); }
 }
 let lastTrap = false;
@@ -885,7 +905,8 @@ $('profClear').onclick = () => {
   if (!confirm(L('Wyczyścić profil? Wszystkie ustawienia tej aplikacji wrócą do głównych.', 'Clear the profile? All settings of this app go back to the main ones.'))) return;
   A.punset(prof.pkg, PROF_KEYS.join(',')); A.penable(prof.pkg, false); loadProfile(); autoDemo(null);
 };
-window.onBack = () => { if (prof) { exitProfile(); return true; } if (!$('impModal').classList.contains('hidden')) { $('impNo').click(); return true; }
+window.onBack = () => { if (!$('accModal').classList.contains('hidden')) { $('accNo').click(); return true; }
+  if (prof) { exitProfile(); return true; } if (!$('impModal').classList.contains('hidden')) { $('impNo').click(); return true; }
   if (!$('appsModal').classList.contains('hidden')) { $('appsDone').click(); return true; } return false; };
 
 // ---------- kopia ustawień ----------
@@ -906,6 +927,8 @@ window.onImportPreview = s => {
     L('Obecne ustawienia i profile zostaną zastąpione.', 'Your current settings and profiles will be replaced.') + '</p>';
   $('impModal').classList.remove('hidden');
 };
+$('accNo').onclick = () => $('accModal').classList.add('hidden');
+$('accYes').onclick = () => { $('accModal').classList.add('hidden'); A.open('access'); };
 $('impNo').onclick = () => { A.importCancel(); $('impModal').classList.add('hidden'); };
 $('impYes').onclick = () => {
   const ok = A.importApply();
@@ -922,7 +945,7 @@ function refresh() {
   const ON = '<span class="ok">' + L('DZIAŁA', 'RUNNING') + '</span>';
   $('svc').innerHTML = st.service ? ON : (st.steps[0].done ? '<span class="yel">' + L('URUCHAMIA SIĘ…', 'STARTING…') + '</span>'
     : '<span class="bad">' + L('WYŁĄCZONA (brak dostępu do powiadomień)', 'OFF (no notification access)') + '</span>');
-  $('acc').innerHTML = st.accessOn ? ON : '<span class="bad">' + L('WYŁĄCZONA (ułatwienia dostępu)', 'OFF (accessibility)') + '</span>';
+  $('acc').innerHTML = st.accessOn ? ON : '<span class="yel">' + L('NIE – wyspa pod paskiem stanu (ułatwienia dostępu wyłączone)', 'NO – island below the status bar (accessibility off)') + '</span>';
   $('permcount').innerHTML = (st.done === st.total ? '<span class="ok">' : '<span class="yel">') + bar(st.done, st.total, 10) + '</span>';
   $('permwarn').classList.toggle('hidden', st.required);
   renderApps();

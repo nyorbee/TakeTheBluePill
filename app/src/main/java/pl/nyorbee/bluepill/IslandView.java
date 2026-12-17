@@ -425,6 +425,26 @@ public class IslandView extends View {
 
         CLayout L = new CLayout();
         L.cover = s;
+        // bez ułatwień dostępu wyspa wisi pod paskiem stanu, z dala od aparatu:
+        // zwykły układ bez dziury na aparat, środek wyspy w ustawionym położeniu
+        if (!mgr.overStatusBar()) {
+            int x = 3 * u;
+            L.coverX = x;
+            x += s;
+            if (time) {
+                if (eq) { x += gap + eqW; L.eqRight = x; }
+                x += 2 * gap;
+                L.timeX = x;
+                x += tw;
+                L.width = x + 4 * u;
+            } else {
+                int end = x + (eq ? 2 * gap + eqW : 0) + 4 * u;
+                L.width = Math.max(end, baseW);
+                if (eq) L.eqRight = L.width - 4 * u;
+            }
+            L.camX = L.width / 2;
+            return L;
+        }
         int leftNeed, rightNeed;
         if (time) {
             leftNeed = 3 * u + s + (eq ? gap + eqW : 0) + cam;

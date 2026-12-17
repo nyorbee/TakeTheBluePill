@@ -507,8 +507,26 @@ public class IslandManager {
             }
         }
         if (anim != null) anim.cancel();
-        lp.y = (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.POSY));
+        lp.y = posY();
         animateTo(target[0], target[1], posX() + target[2], view.getAlpha(), 1f, null);
+    }
+
+    /** Wyspa jest nad paskiem stanu (przez ułatwienia dostępu), czyli może otaczać aparat. */
+    boolean overStatusBar() {
+        return host != null;
+    }
+
+    /**
+     * Bez ułatwień dostępu okno zwykłej nakładki leży pod paskiem stanu i stuknięcie w nie
+     * ściągałoby zasłonę powiadomień, więc wyspa schodzi tuż pod pasek stanu.
+     */
+    private int posY() {
+        int y = (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.POSY));
+        if (host != null) return y;
+        int sb = 0;
+        int id = ctx.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (id > 0) sb = ctx.getResources().getDimensionPixelSize(id);
+        return Math.max(y, sb + (int) Cfg.dp(ctx, 4));
     }
 
     private int posX() {
@@ -518,7 +536,7 @@ public class IslandManager {
     /** shift: przesunięcie środka okna względem aparatu (wyspa szersza tylko z prawej). */
     private void placeLp(int shift) {
         lp.x = posX() + shift;
-        lp.y = (int) Cfg.dp(ctx, Cfg.i(ctx, Cfg.POSY));
+        lp.y = posY();
     }
 
     private void animateOut() {
