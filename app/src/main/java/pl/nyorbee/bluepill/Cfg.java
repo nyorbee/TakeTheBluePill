@@ -47,6 +47,7 @@ public final class Cfg {
     public static final String TAP_E = "tapE";              // gesty na rozwiniętej (poza przyciskami)
     public static final String DTAP_E = "dtapE";
     public static final String HOLD_E = "holdE";
+    public static final String BTN_MODE = "btnMode";        // przyciski rozwiniętej: 0 wszystkie, 1 przewijanie, 2 poprzedni/następny
     public static final String HAPTIC = "haptic";           // wibracja przy przyciskach i gestach
     public static final String HIDE_PAUSED_ONLY = "hidePausedOnly"; // gest "schowaj" tylko przy pauzie
     public static final String HIDE_LAND = "hideLand";      // chowaj w poziomie
@@ -60,15 +61,110 @@ public final class Cfg {
         return c.getApplicationContext().getSharedPreferences("cfg", Context.MODE_PRIVATE);
     }
 
+    // ---------- profile aplikacji (dziedziczenie) ----------
+    // Profil trzyma tylko ustawienia zmienione dla danej aplikacji ("p:<pakiet>:<klucz>").
+    // Wszystko, czego profil nie ma, bierze się na bieżąco z ustawień głównych.
+    public static final String PROFILES = "profiles";       // Set<String> pakiety z włączonym profilem
+
+    /** Ustawienia, które może zmienić profil. Rozmiar, położenie i lista aplikacji są wspólne. */
+    public static final String[] PROFILED = {COLOR_MODE, THEME, COLOR, SHOW_EQ, EQ_STYLE, COL_TIME,
+            BTN_MODE, REW_BACK, REW_FWD, SEEKBAR, EXP_TIMEOUT, COL_TIMEOUT, NEVER_HIDE, PAUSE_HIDE,
+            HAPTIC, HIDE_PAUSED_ONLY, TAP_C, DTAP_C, HOLD_C, SWIPE_L, SWIPE_R, TAP_E, DTAP_E, HOLD_E};
+    static final Set<String> PROFILED_SET = new HashSet<>(java.util.Arrays.asList(PROFILED));
+
+    public static final String[] BOOL_KEYS = {SEEKBAR, NEVER_HIDE, SHOW_ALL, COL_TIME, SHOW_EQ, HAPTIC,
+            HIDE_LAND, HIDE_PAUSED_ONLY};
+    public static final String[] STR_KEYS = {COLOR_MODE, COLOR};
+    public static final String[] INT_KEYS = {SCALE, CW, CH, EW, POSX, POSY, CAM_GAP, REW_BACK, REW_FWD,
+            EXP_TIMEOUT, COL_TIMEOUT, PAUSE_HIDE, EQ_STYLE, THEME, BTN_MODE, SWIPE_L, SWIPE_R, TAP_C, DTAP_C,
+            HOLD_C, TAP_E, DTAP_E, HOLD_E};
+
+    /** Pakiet odtwarzacza, którego profil teraz obowiązuje na wyspie (null = główne). */
+    static volatile String active;
+
+    static String pkey(String pkg, String k) {
+        return "p:" + pkg + ":" + k;
+    }
+
+    public static boolean profileOn(Context c, String pkg) {
+        return pkg != null && set(c, PROFILES).contains(pkg);
+    }
+
+    /** Klucz, pod którym leży wartość: z profilu (gdy ją zmienia), inaczej główny. */
+    static String eff(Context c, String pkg, String k, boolean needOn) {
+        if (pkg == null || !PROFILED_SET.contains(k)) return k;
+        String pk = pkey(pkg, k);
+        if (!p(c).contains(pk)) return k;
+        if (needOn && !profileOn(c, pkg)) return k;
+        return pk;
+    }
+
+    static boolean isBool(String k) {
+        for (String x : BOOL_KEYS) if (x.equals(k)) return true;
+        return false;
+    }
+
+    static boolean isStr(String k) {
+        for (String x : STR_KEYS) if (x.equals(k)) return true;
+        return false;
+    }
+
+    /** Zapisuje wartość z ustawień (tekst) pod kluczem prefs z właściwym typem. */
+    static boolean put(SharedPreferences.Editor e, String prefKey, String k, String v) {
+        if (isBool(k)) e.putBoolean(prefKey, "true".equals(v));
+        else if (isStr(k)) e.putString(prefKey, v);
+        else {
+            try {
+                e.putInt(prefKey, Integer.parseInt(v));
+            } catch (NumberFormatException ex) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static int iFor(Context c, String pkg, String k, boolean needOn) {
+        return p(c).getInt(eff(c, pkg, k, needOn), defInt(k));
+    }
+
+    public static boolean bFor(Context c, String pkg, String k, boolean needOn) {
+        return p(c).getBoolean(eff(c, pkg, k, needOn), defBool(k));
+    }
+
+    public static String sFor(Context c, String pkg, String k, boolean needOn) {
+        return p(c).getString(eff(c, pkg, k, needOn), defStr(k));
+    }
+
+    /** Klucze, które profil zmienia. */
+    public static Set<String> profileOwn(Context c, String pkg) {
+        Set<String> r = new HashSet<>();
+        for (String k : PROFILED) if (p(c).contains(pkey(pkg, k))) r.add(k);
+        return r;
+    }
+
+    // odczyt dla wyspy: z profilu odtwarzacza, który teraz gra (gdy ma własną wartość)
     public static int i(Context c, String k) {
-        return p(c).getInt(k, defInt(k));
+        return iFor(c, active, k, true);
     }
 
     public static boolean b(Context c, String k) {
-        return p(c).getBoolean(k, defBool(k));
+        return bFor(c, active, k, true);
     }
 
     public static String s(Context c, String k) {
+        return sFor(c, active, k, true);
+    }
+
+    // odczyt ustawień głównych (ekran ustawień, eksport)
+    public static int gi(Context c, String k) {
+        return p(c).getInt(k, defInt(k));
+    }
+
+    public static boolean gb(Context c, String k) {
+        return p(c).getBoolean(k, defBool(k));
+    }
+
+    public static String gs(Context c, String k) {
         return p(c).getString(k, defStr(k));
     }
 

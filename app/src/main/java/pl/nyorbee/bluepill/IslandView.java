@@ -56,7 +56,10 @@ public class IslandView extends View {
     private long titleSince;
 
     // przyciski i pasek
-    private final Rect rBack = new Rect(), rPlay = new Rect(), rFwd = new Rect(), rBar = new Rect();
+    private final Rect rBar = new Rect();
+    // przyciski rozwiniętej: do 5 (|◄ «10 ▐▐ 30» ►|), układ zależy od trybu przycisków
+    private final Rect[] rBtn = {new Rect(), new Rect(), new Rect(), new Rect(), new Rect()};
+    private int[] btnIds = {};
     private int hot;                   // podświetlony przycisk (dotyk)
     private boolean seeking;
     private float downX, downY;
@@ -172,7 +175,7 @@ public class IslandView extends View {
     }
 
     int minExpandedWidth() {
-        return buttonsWidth() + 40 * u;
+        return minButtonsWidth() + 24 * u;
     }
 
     private String lBack() {
@@ -183,14 +186,36 @@ public class IslandView extends View {
         return Cfg.i(getContext(), Cfg.REW_FWD) + "»";
     }
 
-    /** szerokości przycisków w znakach: etykieta + 2 znaki marginesu z każdej strony */
-    private int[] btnCells() {
-        return new int[]{cells(lBack()) + 4, 6, cells(lFwd()) + 4};
+    /** Przyciski w kolejności od lewej, według trybu: 0 wszystkie, 1 przewijanie, 2 poprzedni/następny. */
+    private int[] buttonIds() {
+        switch (Cfg.i(getContext(), Cfg.BTN_MODE)) {
+            case 1:
+                return new int[]{IslandManager.BTN_BACK, IslandManager.BTN_PLAY, IslandManager.BTN_FWD};
+            case 2:
+                return new int[]{IslandManager.BTN_PREV, IslandManager.BTN_PLAY, IslandManager.BTN_NEXT};
+            default:
+                return new int[]{IslandManager.BTN_PREV, IslandManager.BTN_BACK, IslandManager.BTN_PLAY,
+                        IslandManager.BTN_FWD, IslandManager.BTN_NEXT};
+        }
     }
 
-    private int buttonsWidth() {
-        int[] b = btnCells();
-        return (b[0] + b[1] + b[2] + 6) * cw();
+    private int btnGap(int n) {
+        return (n > 3 ? 2 : 3) * cw();
+    }
+
+    /** najwęższy przycisk: najdłuższa etykieta + po znaku marginesu, nie węższy niż 5 znaków */
+    private int minBtnW() {
+        return Math.max(5, Math.max(cells(lBack()), cells(lFwd())) + 2) * cw();
+    }
+
+    /** zwykła szerokość: etykieta + po 2 znaki (jak dotąd przy 3 przyciskach) */
+    private int normBtnW() {
+        return Math.max(6, Math.max(cells(lBack()), cells(lFwd())) + 4) * cw();
+    }
+
+    private int minButtonsWidth() {
+        int n = buttonIds().length;
+        return n * minBtnW() + (n - 1) * btnGap(n) + 3 * u;
     }
 
     void setInfo(MediaInfo m) {
@@ -671,17 +696,21 @@ public class IslandView extends View {
             text(c, sp, (w - cells(sp) * cwv) / 2, tt, th.accent);
         }
 
-        // przyciski: szare klawisze z cieniem jak w DOS-owych programach
-        int[] bc = btnCells();
-        int bx = (((w - buttonsWidth()) / 2) / u) * u;
-        int by = BTN_TOP * u;
-        int bxs[] = {bx, bx + (bc[0] + 3) * cwv, bx + (bc[0] + bc[1] + 6) * cwv};
-        Rect[] rs = {rBack, rPlay, rFwd};
-        int[] ids = {IslandManager.BTN_BACK, IslandManager.BTN_PLAY, IslandManager.BTN_FWD};
-        String[] lb = {lBack(), null, lFwd()};
-        int pad = 6 * u;
-        for (int i = 0; i < 3; i++) {
-            int x = bxs[i], bw = bc[i] * cwv, bh = BTN_H * u;
+        // przyciski: szare klawisze z cieniem jak w DOS-owych programach, wszystkie tej samej
+        // szerokości; przy 5 przyciskach zwężają się do miejsca w okienku, ale nie poniżej minimum
+        int[] ids = buttonIds();
+        btnIds = ids;
+        int nb = ids.length, gap = btnGap(nb);
+        int bAvail = w - 2 * L - 3 * u;
+        int bw = Math.min(normBtnW(), (bAvail - (nb - 1) * gap) / nb);
+        bw = Math.max(minBtnW(), (bw / u) * u);
+        int total = nb * bw + (nb - 1) * gap;
+        int bx = (((w - total) / 2) / u) * u;
+        int by = BTN_TOP * u, bh = BTN_H * u;
+        int pad = Math.min(6 * u, gap / 2);
+        for (int i = 0; i < 5; i++) rBtn[i].setEmpty();
+        for (int i = 0; i < nb; i++) {
+            int x = bx + i * (bw + gap);
             boolean pressed = hot == ids[i];
             int off = pressed ? 2 * u : 0;
             if (!pressed) {
@@ -690,13 +719,42 @@ public class IslandView extends View {
             }
             fp.setColor(pressed ? th.accent : th.btnFace);
             c.drawRect(x + off, by + off, x + bw + off, by + bh + off, fp);
-            if (lb[i] != null) {
-                int tw = cells(lb[i]) * cwv;
-                text(c, lb[i], x + off + (bw - tw) / 2, by + off + (bh - 16 * u) / 2, th.btnText);
-            } else {
-                playIcon(c, x + off + bw / 2, by + off + bh / 2, info.playing);
+            int cx = x + off + bw / 2, cy = by + off + bh / 2;
+            switch (ids[i]) {
+                case IslandManager.BTN_PLAY:
+                    playIcon(c, cx, cy, info.playing);
+                    break;
+                case IslandManager.BTN_PREV:
+                    skipIcon(c, cx, cy, false);
+                    break;
+                case IslandManager.BTN_NEXT:
+                    skipIcon(c, cx, cy, true);
+                    break;
+                default:
+                    String lb = ids[i] == IslandManager.BTN_BACK ? lBack() : lFwd();
+                    int tw = cells(lb) * cwv;
+                    text(c, lb, x + off + (bw - tw) / 2, by + off + (bh - 16 * u) / 2, th.btnText);
             }
-            rs[i].set(x - pad, by - pad, x + bw + pad, by + bh + pad);
+            rBtn[i].set(x - pad, by - pad, x + bw + pad, by + bh + pad);
+        }
+    }
+
+    /** Ikona poprzedni / następny z pikseli VGA: kreska i schodkowy trójkąt. */
+    private void skipIcon(Canvas c, int cx, int cy, boolean next) {
+        fp.setColor(th.btnText);
+        int rows = 13, tw = (6 * 3) / 2 + 1;     // trójkąt jak przy play, tylko niższy
+        int barW = 2 * u, gap = u;
+        int total = tw * u + gap + barW;
+        int left = cx - total / 2;
+        int t = cy - rows * u / 2;
+        int barX = next ? left + tw * u + gap : left;
+        c.drawRect(barX, t, barX + barW, t + rows * u, fp);
+        int triL = next ? left : left + barW + gap;
+        for (int r = 0; r < rows; r++) {
+            int k = Math.min(r, rows - 1 - r);
+            int wc = (k * 3) / 2 + 1;
+            if (next) c.drawRect(triL, t + r * u, triL + wc * u, t + (r + 1) * u, fp);
+            else c.drawRect(triL + (tw - wc) * u, t + r * u, triL + tw * u, t + (r + 1) * u, fp);
         }
     }
 
@@ -804,17 +862,15 @@ public class IslandView extends View {
             return;
         }
         int xi = (int) x, yi = (int) y;
-        if (rPlay.contains(xi, yi)) mgr.onButton(IslandManager.BTN_PLAY);
-        else if (rBack.contains(xi, yi)) mgr.onButton(IslandManager.BTN_BACK);
-        else if (rFwd.contains(xi, yi)) mgr.onButton(IslandManager.BTN_FWD);
+        int b = buttonAt(x, y);
+        if (b != 0) mgr.onButton(b);
         else mgr.onGesture(Cfg.TAP_E);
     }
 
     private int buttonAt(float x, float y) {
         int xi = (int) x, yi = (int) y;
-        if (rPlay.contains(xi, yi)) return IslandManager.BTN_PLAY;
-        if (rBack.contains(xi, yi)) return IslandManager.BTN_BACK;
-        if (rFwd.contains(xi, yi)) return IslandManager.BTN_FWD;
+        for (int i = 0; i < btnIds.length && i < rBtn.length; i++)
+            if (rBtn[i].contains(xi, yi)) return btnIds[i];
         return 0;
     }
 

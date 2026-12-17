@@ -86,6 +86,36 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.onResume && onResume()", null);
     }
 
+    // Wstecz najpierw zamyka okienka i ekran profilu na stronie, dopiero potem wychodzi.
+    // Strona sama mówi (backTrap), kiedy ma przejąć wstecz. Od Androida 13 przez
+    // OnBackInvokedCallback (przy targetSdk 36 onBackPressed nie jest już wywoływane).
+    private volatile boolean backTrap;
+    private Object backCb;
+    private boolean backRegistered;
+
+    private void onPageBack() {
+        web.evaluateJavascript("window.onBack && onBack()", null);
+    }
+
+    private void setBackTrap(boolean on) {
+        backTrap = on;
+        if (Build.VERSION.SDK_INT < 33) return;
+        android.window.OnBackInvokedDispatcher d = getOnBackInvokedDispatcher();
+        if (backCb == null) backCb = (android.window.OnBackInvokedCallback) this::onPageBack;
+        android.window.OnBackInvokedCallback cb = (android.window.OnBackInvokedCallback) backCb;
+        if (on == backRegistered) return;
+        if (on) d.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        else d.unregisterOnBackInvokedCallback(cb);
+        backRegistered = on;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (backTrap) onPageBack();
+        else super.onBackPressed();
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
@@ -96,59 +126,192 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final int REQ_EXPORT = 41, REQ_IMPORT = 42;
+    private volatile JSONObject pendingImport;
+
+    private void js(String code) {
+        runOnUiThread(() -> web.evaluateJavascript(code, null));
+    }
+
+    /** Ustawienia dla strony: główne (pkg = null) albo tak, jak obowiązują w profilu aplikacji. */
+    private JSONObject configFor(String pkg) {
+        JSONObject o = new JSONObject();
+        try {
+            for (String k : Cfg.INT_KEYS) o.put(k, Cfg.iFor(this, pkg, k, false));
+            for (String k : Cfg.BOOL_KEYS) o.put(k, Cfg.bFor(this, pkg, k, false));
+            for (String k : Cfg.STR_KEYS) o.put(k, Cfg.sFor(this, pkg, k, false));
+            DisplayMetrics m = new DisplayMetrics();
+            getWindowManager().getDefaultDisplay().getRealMetrics(m);
+            o.put("screenDp", Math.round(Math.min(m.widthPixels, m.heightPixels) / m.density));
+        } catch (Exception ignored) {
+        }
+        return o;
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        Uri uri = data != null ? data.getData() : null;
+        if (req == REQ_EXPORT) {
+            if (res != RESULT_OK || uri == null) return;
+            boolean ok = false;
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(uri, "wt")) {
+                os.write(Backup.build(this, version()).toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                ok = true;
+            } catch (Exception ignored) {
+            }
+            js("window.onExportDone && onExportDone(" + ok + ")");
+        } else if (req == REQ_IMPORT) {
+            if (res != RESULT_OK || uri == null) return;
+            JSONObject o = null;
+            try (java.io.InputStream is = getContentResolver().openInputStream(uri)) {
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n, total = 0;
+                while ((n = is.read(buf)) > 0) {
+                    total += n;
+                    if (total > 1_000_000) throw new java.io.IOException("too big");
+                    bo.write(buf, 0, n);
+                }
+                o = new JSONObject(bo.toString("UTF-8"));
+            } catch (Exception ignored) {
+            }
+            JSONObject sum = o != null ? Backup.summary(this, o) : null;
+            pendingImport = sum != null ? o : null;
+            js("window.onImportPreview && onImportPreview(" + (sum != null ? sum.toString() : "null") + ")");
+        }
+    }
+
+    private String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
+    }
+
     /** Most JavaScript ↔ Java. */
     class Bridge {
 
+        /** Ustawienia główne. */
         @JavascriptInterface
         public String config() {
-            JSONObject o = new JSONObject();
-            try {
-                Activity c = MainActivity.this;
-                for (String k : new String[]{Cfg.SCALE, Cfg.CW, Cfg.CH, Cfg.EW, Cfg.POSX, Cfg.POSY,
-                        Cfg.REW_BACK, Cfg.REW_FWD, Cfg.EXP_TIMEOUT, Cfg.COL_TIMEOUT, Cfg.PAUSE_HIDE, Cfg.EQ_STYLE, Cfg.THEME, Cfg.CAM_GAP, Cfg.SWIPE_L, Cfg.SWIPE_R, Cfg.TAP_C, Cfg.DTAP_C, Cfg.HOLD_C, Cfg.TAP_E, Cfg.DTAP_E, Cfg.HOLD_E}) {
-                    o.put(k, Cfg.i(c, k));
-                }
-                for (String k : new String[]{Cfg.SEEKBAR, Cfg.NEVER_HIDE, Cfg.SHOW_ALL, Cfg.COL_TIME, Cfg.SHOW_EQ, Cfg.HAPTIC, Cfg.HIDE_LAND, Cfg.HIDE_PAUSED_ONLY}) {
-                    o.put(k, Cfg.b(c, k));
-                }
-                o.put(Cfg.COLOR_MODE, Cfg.s(c, Cfg.COLOR_MODE));
-                o.put(Cfg.COLOR, Cfg.s(c, Cfg.COLOR));
-                DisplayMetrics m = new DisplayMetrics();
-                getWindowManager().getDefaultDisplay().getRealMetrics(m);
-                o.put("screenDp", Math.round(Math.min(m.widthPixels, m.heightPixels) / m.density));
-            } catch (Exception ignored) {
-            }
-            return o.toString();
+            return configFor(null).toString();
         }
 
         @JavascriptInterface
         public void set(String key, String value) {
             Activity c = MainActivity.this;
             android.content.SharedPreferences.Editor e = Cfg.p(c).edit();
-            switch (key) {
-                case Cfg.SEEKBAR:
-                case Cfg.NEVER_HIDE:
-                case Cfg.SHOW_ALL:
-                case Cfg.COL_TIME:
-                case Cfg.SHOW_EQ:
-                case Cfg.HAPTIC:
-                case Cfg.HIDE_LAND:
-                case Cfg.HIDE_PAUSED_ONLY:
-                    e.putBoolean(key, "true".equals(value));
-                    break;
-                case Cfg.COLOR_MODE:
-                case Cfg.COLOR:
-                    e.putString(key, value);
-                    break;
-                default:
-                    try {
-                        e.putInt(key, Integer.parseInt(value));
-                    } catch (NumberFormatException ex) {
-                        return;
-                    }
-            }
+            if (!Cfg.put(e, key, key, value)) return;
             e.apply();
             IslandManager.get(c).applyConfig();
+        }
+
+        // ---------- profile aplikacji ----------
+
+        /** Ustawienia, jakie obowiązują dla aplikacji (profil + reszta z głównych), i lista własnych. */
+        @JavascriptInterface
+        public String pconfig(String pkg) {
+            JSONObject o = configFor(pkg);
+            try {
+                JSONArray own = new JSONArray();
+                for (String k : Cfg.profileOwn(MainActivity.this, pkg)) own.put(k);
+                o.put("own", own);
+                o.put("enabled", Cfg.profileOn(MainActivity.this, pkg));
+            } catch (Exception ignored) {
+            }
+            return o.toString();
+        }
+
+        /** Zmiana w profilu: zapisuje własną wartość i włącza profil. */
+        @JavascriptInterface
+        public void pset(String pkg, String key, String value) {
+            Activity c = MainActivity.this;
+            if (!Cfg.PROFILED_SET.contains(key)) return;
+            android.content.SharedPreferences.Editor e = Cfg.p(c).edit();
+            if (!Cfg.put(e, Cfg.pkey(pkg, key), key, value)) return;
+            e.apply();
+            Set<String> ps = Cfg.set(c, Cfg.PROFILES);
+            if (ps.add(pkg)) Cfg.putSet(c, Cfg.PROFILES, ps);
+            IslandManager.get(c).applyConfig();
+        }
+
+        /** Klucze rozdzielone przecinkami wracają do "jak w głównych". */
+        @JavascriptInterface
+        public void punset(String pkg, String keys) {
+            Activity c = MainActivity.this;
+            android.content.SharedPreferences.Editor e = Cfg.p(c).edit();
+            for (String k : keys.split(",")) if (!k.isEmpty()) e.remove(Cfg.pkey(pkg, k));
+            e.apply();
+            IslandManager.get(c).applyConfig();
+        }
+
+        @JavascriptInterface
+        public void penable(String pkg, boolean on) {
+            Activity c = MainActivity.this;
+            Set<String> ps = Cfg.set(c, Cfg.PROFILES);
+            if (on) ps.add(pkg);
+            else ps.remove(pkg);
+            Cfg.putSet(c, Cfg.PROFILES, ps);
+            IslandManager.get(c).applyConfig();
+        }
+
+        @JavascriptInterface
+        public void backTrap(boolean on) {
+            runOnUiThread(() -> setBackTrap(on));
+        }
+
+        /** Demo pokazuje wyspę w ustawieniach profilu (pusty = główne). */
+        @JavascriptInterface
+        public void demoProfile(String pkg) {
+            IslandManager.get(MainActivity.this).setDemoProfile(pkg == null || pkg.isEmpty() ? null : pkg);
+        }
+
+        // ---------- kopia ustawień ----------
+
+        @JavascriptInterface
+        public void exportCfg() {
+            runOnUiThread(() -> {
+                String day = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(new java.util.Date());
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, "TakeTheBluePill-" + day + ".json");
+                try {
+                    startActivityForResult(i, REQ_EXPORT);
+                } catch (Exception ex) {
+                    js("window.onExportDone && onExportDone(false)");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void importCfg() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "application/octet-stream"});
+                try {
+                    startActivityForResult(i, REQ_IMPORT);
+                } catch (Exception ex) {
+                    js("window.onImportPreview && onImportPreview(null)");
+                }
+            });
+        }
+
+        /** Wczytuje plik pokazany wcześniej w podglądzie. */
+        @JavascriptInterface
+        public boolean importApply() {
+            JSONObject o = pendingImport;
+            pendingImport = null;
+            if (o == null) return false;
+            boolean ok = Backup.apply(MainActivity.this, o);
+            IslandManager.get(MainActivity.this).applyConfig();
+            MediaWatcher.refresh();
+            return ok;
+        }
+
+        @JavascriptInterface
+        public void importCancel() {
+            pendingImport = null;
         }
 
         @JavascriptInterface
@@ -202,6 +365,7 @@ public class MainActivity extends Activity {
                     o.put("label", label);
                     o.put("on", allowed.contains(p));
                     o.put("seen", seen.contains(p));
+                    o.put("prof", Cfg.profileOn(c, p) && !Cfg.profileOwn(c, p).isEmpty());
                     list.add(o);
                 } catch (Exception ignored) {
                 }

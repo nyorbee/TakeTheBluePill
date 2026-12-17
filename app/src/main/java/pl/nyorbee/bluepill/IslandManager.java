@@ -35,7 +35,7 @@ public class IslandManager {
 
     public static final int R_AUTO = 0, R_GONE = 1;
     public static final int HIDDEN = 0, COLLAPSED = 1, EXPANDED = 2;
-    public static final int BTN_BACK = 1, BTN_PLAY = 2, BTN_FWD = 3;
+    public static final int BTN_BACK = 1, BTN_PLAY = 2, BTN_FWD = 3, BTN_PREV = 4, BTN_NEXT = 5;
     // akcje dla przesunięć palcem po zwiniętej wyspie
     public static final int ACT_NONE = 0, ACT_BACK = 1, ACT_FWD = 2, ACT_PREV = 3, ACT_NEXT = 4,
             ACT_PLAY = 5, ACT_OPEN = 6, ACT_HIDE = 7, ACT_EXPAND = 8, ACT_COLLAPSE = 9, ACT_TOGGLE = 10;
@@ -137,6 +137,7 @@ public class IslandManager {
         MediaInfo prev = real;
         real = (reason == R_GONE) ? null : info;
         if (demo) return;
+        updateActive();
         apply(prev, real);
     }
 
@@ -254,6 +255,12 @@ public class IslandManager {
             } else if (ctrl != null) {
                 if (m.playing) ctrl.getTransportControls().pause();
                 else ctrl.getTransportControls().play();
+            }
+        } else if (id == BTN_PREV || id == BTN_NEXT) {
+            if (demo) seekTo(id == BTN_PREV ? 0 : m.durationMs);   // w demo tylko pokazuje skok
+            else if (ctrl != null) {
+                if (id == BTN_PREV) ctrl.getTransportControls().skipToPrevious();
+                else ctrl.getTransportControls().skipToNext();
             }
         } else {
             long d = (id == BTN_BACK ? -Cfg.i(ctx, Cfg.REW_BACK) : Cfg.i(ctx, Cfg.REW_FWD)) * 1000L;
@@ -614,6 +621,26 @@ public class IslandManager {
 
     // ===================== tryb demo =====================
 
+    private String demoProfile;
+
+    /** Demo na ekranie profilu pokazuje wyspę z ustawieniami tego profilu. */
+    public void setDemoProfile(String pkg) {
+        h.post(() -> {
+            demoProfile = pkg;
+            updateActive();
+        });
+    }
+
+    /** Profil obowiązuje dla odtwarzacza, który teraz gra (w demo: dla edytowanego profilu). */
+    private void updateActive() {
+        String a = demo ? demoProfile : (real != null ? real.pkg : null);
+        if (a != null && a.isEmpty()) a = null;
+        if (!java.util.Objects.equals(a, Cfg.active)) {
+            Cfg.active = a;
+            applyConfig();
+        }
+    }
+
     public boolean isDemo() {
         return demo;
     }
@@ -626,10 +653,12 @@ public class IslandManager {
                     cancelTimers();
                     demoInfo = makeDemo();
                 }
+                updateActive();
                 view.setInfo(demoInfo);
                 setMode(expanded ? EXPANDED : COLLAPSED);
             } else if (demo) {
                 demo = false;
+                updateActive();
                 detach();
                 mode = HIDDEN;
                 tucked = false;
