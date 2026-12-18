@@ -259,10 +259,28 @@ public final class Cfg {
         WindowManager wm = c.getSystemService(WindowManager.class);
         wm.getDefaultDisplay().getRealMetrics(m);
         int screenDp = Math.round(Math.min(m.widthPixels, m.heightPixels) / d);
-        e.putInt(EW, Math.max(260, screenDp - 20));
+        e.putInt(EW, Math.max(260, Math.min(480, screenDp - 20)));   // suwak kończy się na 480
+        // tablet (najkrótszy bok od 600 dp) bywa trzymany poziomo: tam wyspa ma się nie chować
+        if (screenDp >= 600) e.putBoolean(HIDE_LAND, false);
         e.apply();
         fitToCamera(c);
         sp.edit().putBoolean(INIT, true).apply();
+    }
+
+    /** Czy telefon ma wycięcie (otwór aparatu / notch) u góry ekranu. */
+    public static boolean hasTopCutout(Context c) {
+        try {
+            WindowManager wm = c.getSystemService(WindowManager.class);
+            DisplayCutout cut = wm.getDefaultDisplay().getCutout();
+            if (cut == null) return false;
+            DisplayMetrics m = new DisplayMetrics();
+            wm.getDefaultDisplay().getRealMetrics(m);
+            for (Rect x : cut.getBoundingRects()) {
+                if (x.top < m.heightPixels / 4) return true;
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     /** Ustawia wyspę na otworze aparatu. Zwraca false, gdy telefon nie podaje wycięcia. */

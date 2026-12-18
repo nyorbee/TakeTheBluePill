@@ -74,7 +74,9 @@ public final class Perms {
             case "notif": return notifGranted(c);
             case "access": return accessGranted(c);
             case "overlay": return overlayGranted(c);
-            case "battery": return batteryGranted(c);
+            case "battery":
+                // na części telefonów (np. Motorola) ustawienia nie da się znaleźć; wtedy można krok pominąć
+                return batteryGranted(c) || Cfg.p(c).getBoolean("done_battery", false);
         }
         return Cfg.p(c).getBoolean("done_" + id, false);
     }
@@ -102,6 +104,7 @@ public final class Perms {
                 s.put("id", id);
                 s.put("done", d);
                 s.put("auto", isAuto(id));
+                if (id.equals("battery")) s.put("skip", !batteryGranted(c) && d);
                 a.put(s);
             }
             o.put("steps", a);
@@ -178,6 +181,11 @@ public final class Perms {
             case "vendor": {
                 // poradnik dla danego producenta: jak nie dać zabijać aplikacji w tle
                 String brand = android.os.Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT).replace(' ', '-');
+                // nazwy stron na dontkillmyapp.com dla marek, które mają je pod inną nazwą
+                if (brand.contains("honor")) brand = "huawei";
+                else if (brand.contains("iqoo")) brand = "vivo";
+                else if (brand.contains("redmi") || brand.contains("poco")) brand = "xiaomi";
+                else if (brand.contains("moto")) brand = "motorola";
                 tries = new Intent[]{new Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com/" + brand)),
                         appDetails(a)};
                 break;

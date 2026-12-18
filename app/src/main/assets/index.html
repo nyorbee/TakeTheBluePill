@@ -68,6 +68,13 @@
   .step .t::before { content:"[ ] "; color:var(--red); }
   .step.done .t::before { content:"[√] "; color:var(--grn); }
   .step .d { margin:6px 0; }
+  .step .path { display:block; margin:6px 0 2px; color:var(--fg); }
+  .step .path .ar { color:var(--cyan); }
+  .step details { margin-top:8px; }
+  .step summary { color:var(--cyan); cursor:pointer; list-style:none; }
+  .step summary::-webkit-details-marker { display:none; }
+  .step details[open] summary { margin-bottom:4px; }
+  .step details p { margin:4px 0; }
   .warn { background:var(--red); color:var(--blk); padding:4px 8px; margin:8px 0; }
   .prog { color:var(--cyan); white-space:pre; overflow:hidden; text-align:center; }
   .app { display:block; padding:6px 0; color:var(--hi); cursor:pointer; border-bottom:1px dotted #5555c0; }
@@ -396,46 +403,85 @@ applyLang();
 if (!PL) document.getElementById('appsQ').placeholder = 'Search…';
 
 // ---------- kroki kreatora (zależne od producenta telefonu) ----------
+// rodzina systemu: od niej zależą nazwy ustawień
+function family(vendor, brand) {
+  const b = (brand || '').toLowerCase();
+  if (vendor === 'xiaomi' || /xiaomi|redmi|poco/.test(b)) return 'xiaomi';
+  if (vendor === 'samsung' || /samsung/.test(b)) return 'samsung';
+  if (/moto/.test(b)) return 'motorola';
+  if (/oneplus|oppo|realme/.test(b)) return 'oppo';
+  if (/vivo|iqoo/.test(b)) return 'vivo';
+  if (/huawei|honor/.test(b)) return 'huawei';
+  return 'stock';   // Pixel, Nothing, Sony, Asus, Fairphone… – prawie czysty Android
+}
+const A_ = '<span class="ar">→</span>';
+const P = parts => '<span class="path">▶ ' + parts.join(' ' + A_ + ' ') + '</span>';
+const H = t => '<span class="hi">' + t + '</span>';
 const RESTRICTED = L(
-  '<p class="dim">Przełącznik szary albo „ustawienie ograniczone”? Android blokuje to aplikacjom spoza Sklepu Play. Otwórz informacje o aplikacji, stuknij <span class="hi">⋮</span> w prawym górnym rogu → <span class="hi">Zezwól na ustawienia z ograniczeniami</span>, i wróć do tego kroku.</p><button class="btn" data-open="restricted">Informacje o aplikacji</button>',
-  '<p class="dim">Switch greyed out or “restricted setting”? Android blocks this for apps installed outside the Play Store. Open app info, tap <span class="hi">⋮</span> in the top right → <span class="hi">Allow restricted settings</span>, then come back to this step.</p><button class="btn" data-open="restricted">App info</button>');
+  '<p>Przełącznik szary albo „ustawienie ograniczone”? ' + P(['Informacje o aplikacji', H('⋮') + ' w prawym górnym rogu', H('Zezwól na ustawienia z ograniczeniami')]) + 'i wróć do tego kroku.</p><button class="btn" data-open="restricted">Informacje o aplikacji</button>',
+  '<p>Switch greyed out or “restricted setting”? ' + P(['App info', H('⋮') + ' top right', H('Allow restricted settings')]) + 'then come back to this step.</p><button class="btn" data-open="restricted">App info</button>');
+const NAMES = L('<p class="dim">Nazwy opcji mogą się trochę różnić w zależności od wersji systemu.</p>', '<p class="dim">Option names can differ a little between system versions.</p>');
+
+function batteryPath(f) {
+  switch (f) {
+    case 'xiaomi': return [L('Otwórz', 'Open'), H(L('Oszczędzanie baterii', 'Battery saver')), H(L('Bez ograniczeń', 'No restrictions'))];
+    case 'samsung': return [L('Otwórz', 'Open'), H(L('Bateria', 'Battery')), H(L('Bez ograniczeń', 'Unrestricted'))];
+    case 'motorola': return [L('Ustawienia', 'Settings'), L('Bateria', 'Battery'), H(L('Zarządzaj aplikacjami w tle', 'Manage background apps')), 'TakeTheBluePill', H(L('Zawsze zezwalaj', 'Always allow'))];
+    case 'oppo': return [L('Otwórz', 'Open'), H(L('Wykorzystanie baterii', 'Battery usage')), L('włącz ', 'turn on ') + H(L('Zezwalaj na działanie w tle', 'Allow background activity'))];
+    case 'vivo': return [L('Otwórz', 'Open'), H(L('Bateria', 'Battery')), L('zezwól na ', 'allow ') + H(L('wysokie zużycie energii w tle', 'high background power consumption'))];
+    case 'huawei': return [L('Otwórz', 'Open'), H(L('Uruchamianie aplikacji', 'App launch')), L('wyłącz ', 'turn off ') + H(L('Zarządzaj automatycznie', 'Manage automatically')), L('włącz wszystkie 3 przełączniki', 'turn on all 3 switches')];
+    default: return [L('Otwórz', 'Open'), H(L('Wykorzystanie baterii przez aplikację', 'App battery usage')), L('stuknij w nazwę (nie tylko w przełącznik)', 'tap the name (not just the switch)'), H(L('Bez ograniczeń', 'Unrestricted'))];
+  }
+}
+
 function stepsFor(vendor, brand) {
+  const f = family(vendor, brand);
+  const stock = f === 'stock';
   return {
     notif: { t:L('Dostęp do powiadomień','Notification access'),
-      d:L('Z tego wyspa wie, co gra, zna okładkę i czas do końca. Treści powiadomień nie czyta. Włącz <span class="hi">TakeTheBluePill</span> na liście.',
-          'This is how the island knows what\'s playing, the cover art and the time left. It doesn\'t read notification content. Turn on <span class="hi">TakeTheBluePill</span> in the list.'),
-      extra:RESTRICTED },
+      why:L('Z tego wyspa wie, co gra. Treści powiadomień nie czyta.', 'This is how the island knows what\'s playing. It doesn\'t read notification content.'),
+      path:P([L('Otwórz', 'Open'), L('włącz ', 'turn on ') + H('TakeTheBluePill'), H(L('Zezwól', 'Allow'))]),
+      more:L('<p>Otworzyła się lista aplikacji? Znajdź na niej TakeTheBluePill (czasem trzeba przewinąć).</p>', '<p>A list of apps opened? Find TakeTheBluePill in it (you may need to scroll).</p>') + RESTRICTED },
     access: { t:L('Ułatwienia dostępu','Accessibility'),
-      d:L('Zalecane. Dzięki temu wyspa leży <span class="hi">nad</span> paskiem stanu, wokół aparatu, a stuknięcie w nią nie ściąga zasłony powiadomień. Usługa nie czyta zawartości ekranu. Bez niej wyspa wisi tuż pod paskiem stanu (wtedy potrzebny jest krok 3).',
-          'Recommended. This puts the island <span class="hi">above</span> the status bar, around the camera, and tapping it doesn\'t pull down the notification shade. The service doesn\'t read screen content. Without it the island hangs just below the status bar (then step 3 is needed).'),
-      extra:RESTRICTED },
+      why:L('Zalecane: wyspa leży nad paskiem stanu, wokół aparatu. Usługa nie czyta ekranu. Jeśli pominiesz ten krok, potrzebny jest krok 3.', 'Recommended: the island sits above the status bar, around the camera. The service doesn\'t read the screen. If you skip it, step 3 is needed.'),
+      path:P([L('Otwórz', 'Open'), H('TakeTheBluePill'), L('włącz ', 'turn on ') + H(L('Użyj TakeTheBluePill', 'Use TakeTheBluePill')), H(L('Zezwól', 'Allow'))]),
+      more:L('<p>Otworzyła się ogólna lista ułatwień dostępu? Przewiń w dół do sekcji ' + H(f === 'samsung' ? 'Zainstalowane aplikacje' : 'Pobrane aplikacje') + ' (czasem ' + H('Zainstalowane usługi') + ') i dopiero tam stuknij TakeTheBluePill.</p>',
+          '<p>The general accessibility list opened? Scroll down to ' + H(f === 'samsung' ? 'Installed apps' : 'Downloaded apps') + ' (sometimes ' + H('Installed services') + ') and tap TakeTheBluePill there.</p>') + RESTRICTED },
     overlay: { t:L('Wyświetlanie nad innymi aplikacjami','Display over other apps'),
-      d:L('Wymagane, jeśli nie włączasz ułatwień dostępu: wtedy wyspa wisi tuż pod paskiem stanu. Poza tym pomaga otwierać odtwarzacz przytrzymaniem wyspy i jest zapasem, gdyby system wyłączył ułatwienia dostępu.',
-          'Required if you don\'t turn on accessibility: then the island hangs just below the status bar. It also helps open the player by holding the island and is a fallback if the system turns accessibility off.') },
+      why:L('Wymagane, jeśli pominiesz krok 2 (wtedy wyspa wisi pod paskiem stanu). Pomaga też otwierać odtwarzacz przytrzymaniem wyspy.', 'Required if you skip step 2 (then the island hangs below the status bar). Also helps open the player by holding the island.'),
+      path:P([L('Otwórz', 'Open'), L('włącz ', 'turn on ') + H(L('Zezwalaj na wyświetlanie nad innymi', 'Allow display over other apps'))]),
+      more:L('<p>Otworzyła się lista aplikacji? Stuknij w niej TakeTheBluePill i włącz przełącznik.</p>', '<p>A list of apps opened? Tap TakeTheBluePill in it and turn on the switch.</p>') },
     battery: { t:L('Bateria bez ograniczeń','Unrestricted battery'),
-      d:L('Żeby Android nie usypiał aplikacji. W informacjach o aplikacji wybierz <span class="hi">Bateria</span> → <span class="hi">Bez ograniczeń</span>. Jeśli otworzy się lista optymalizacji baterii, znajdź TakeTheBluePill i wybierz <span class="hi">Nie optymalizuj</span>.',
-          'So Android doesn\'t put the app to sleep. In app info choose <span class="hi">Battery</span> → <span class="hi">Unrestricted</span>. If the battery optimization list opens instead, find TakeTheBluePill and choose <span class="hi">Don\'t optimize</span>.') },
+      why:L('Zalecane, żeby Android nie usypiał aplikacji w tle.', 'Recommended, so Android doesn\'t put the app to sleep.'),
+      path:P(batteryPath(f)),
+      more:L('<p>Szukaj też pod nazwami ' + H('Bateria') + ', ' + H('Zużycie baterii') + '. Otworzyła się lista ' + H('Optymalizacja baterii') + '? Przełącz ją na wszystkie aplikacje ' + A_ + ' TakeTheBluePill ' + A_ + ' ' + H('Nie optymalizuj') + '.</p><p>Nie możesz znaleźć? Stuknij ' + H('Pomiń') + '. Jeśli wyspa będzie znikać, wróć tu.</p>',
+          '<p>Also look for ' + H('Battery') + ' or ' + H('Battery usage') + '. The ' + H('Battery optimization') + ' list opened? Switch it to all apps ' + A_ + ' TakeTheBluePill ' + A_ + ' ' + H('Don\'t optimize') + '.</p><p>Can\'t find it? Tap ' + H('Skip') + '. If the island keeps disappearing, come back here.</p>') + NAMES },
     hyperbat: { t:L('Oszczędzanie baterii HyperOS','HyperOS battery saver'),
-      d:L('HyperOS ma osobne ustawienie. Wybierz <span class="hi">Bez ograniczeń</span>.',
-          'HyperOS has its own setting. Choose <span class="hi">No restrictions</span>.') },
+      why:L('HyperOS ma osobne ustawienie.', 'HyperOS has its own setting.'),
+      path:P([L('Otwórz', 'Open'), H(L('Bez ograniczeń', 'No restrictions')), L('wróć i stuknij Zrobione', 'come back and tap Done')]) },
     autostart: { t:L('Autostart','Autostart'),
-      d:L('Włącz przełącznik przy <span class="hi">TakeTheBluePill</span>, żeby wyspa działała po restarcie telefonu.',
-          'Turn on the switch next to <span class="hi">TakeTheBluePill</span> so the island works after a restart.') },
+      why:L('Żeby wyspa działała po restarcie telefonu.', 'So the island works after a restart.'),
+      path:P([L('Otwórz', 'Open'), L('włącz przełącznik przy ', 'turn on the switch next to ') + H('TakeTheBluePill'), L('Zrobione', 'Done')]) },
     popup: { t:L('Okna wyskakujące w tle','Background pop-ups'),
-      d:L('Uprawnienie HyperOS. Ustaw <span class="hi">Wyświetlaj wyskakujące okna podczas działania w tle</span> na Zawsze zezwalaj. Bez tego przytrzymanie wyspy może nie otworzyć odtwarzacza.',
-          'HyperOS permission. Set <span class="hi">Display pop-up windows while running in the background</span> to Always allow. Without it, holding the island may not open the player.') },
+      why:L('Bez tego przytrzymanie wyspy może nie otworzyć odtwarzacza.', 'Without it, holding the island may not open the player.'),
+      path:P([L('Otwórz', 'Open'), H(L('Wyświetlaj wyskakujące okna podczas działania w tle', 'Display pop-up windows while running in the background')), H(L('Zawsze zezwalaj', 'Always allow'))]) },
     samsleep: { t:L('Usypianie aplikacji (Samsung)','Sleeping apps (Samsung)'),
-      d:L('Pielęgnacja urządzenia → Bateria → <span class="hi">Limity użycia w tle</span> → <span class="hi">Aplikacje nigdy nieusypiane</span> → dodaj TakeTheBluePill. Jeśli otworzą się informacje o aplikacji: Bateria → <span class="hi">Bez ograniczeń</span>.',
-          'Device care → Battery → <span class="hi">Background usage limits</span> → <span class="hi">Never sleeping apps</span> → add TakeTheBluePill. If app info opens instead: Battery → <span class="hi">Unrestricted</span>.') },
+      why:L('Samsung ma własne usypianie aplikacji.', 'Samsung has its own app sleeping.'),
+      path:P([L('Otwórz', 'Open'), H(L('Limity użycia w tle', 'Background usage limits')), H(L('Aplikacje nigdy nieusypiane', 'Never sleeping apps')), L('dodaj TakeTheBluePill', 'add TakeTheBluePill')]),
+      more:L('<p>Otworzyły się informacje o aplikacji? ' + P(['Bateria', H('Bez ograniczeń')]) + '</p>', '<p>App info opened instead? ' + P(['Battery', H('Unrestricted')]) + '</p>') },
     vendor: { t:L('Ustawienia producenta (' + brand + ')','Manufacturer settings (' + brand + ')'),
-      d:L('Część producentów ma własne oszczędzanie baterii, które zabija aplikacje w tle. Przycisk otwiera poradnik dontkillmyapp.com dla twojego telefonu. Jeśli nic tam nie trzeba robić, po prostu potwierdź.',
-          'Some manufacturers have their own battery saving that kills background apps. The button opens the dontkillmyapp.com guide for your phone. If nothing needs doing, just confirm.') },
+      why: stock ? L('Na tym telefonie zwykle nic więcej nie trzeba.', 'Usually nothing else is needed on this phone.')
+                 : L('Ten producent dodatkowo zamyka aplikacje w tle.', 'This manufacturer also closes background apps.'),
+      path: stock ? P([L('stuknij Zrobione', 'tap Done')])
+                  : P([L('Otwórz', 'Open'), L('poradnik dla twojego telefonu', 'guide for your phone'), L('zrób, co tam piszą', 'do what it says'), L('Zrobione', 'Done')]),
+      noOpen: stock,
+      more: f === 'motorola' ? L('<p>Motorola: wyłącz też ' + P(['Ustawienia', 'Bateria', H('Popraw baterię w czasie bezczynności')]) + '</p>', '<p>Motorola: also turn off ' + P(['Settings', 'Battery', H('Improve battery while inactive')]) + '</p>') : '' },
     lock: { t:L('Blokada w ostatnich aplikacjach','Lock in recent apps'),
-      d: vendor === 'samsung'
-        ? L('Otwórz ostatnie aplikacje, stuknij ikonę <span class="hi">TakeTheBluePill</span> nad kartą i wybierz <span class="hi">Zablokuj tę aplikację</span>. Wtedy „Zamknij wszystkie” jej nie zamknie.',
-            'Open recent apps, tap the <span class="hi">TakeTheBluePill</span> icon above its card and choose <span class="hi">Lock this app</span>. Then “Close all” won\'t close it.')
-        : L('Otwórz ostatnie aplikacje, przytrzymaj kartę <span class="hi">TakeTheBluePill</span> i stuknij kłódkę. Wtedy czyszczenie pamięci jej nie zabije. <span class="dim">Przy okazji możesz w ustawieniach wyspy HyperOS wyłączyć odtwarzacz, żeby wyspy się nie dublowały.</span>',
-            'Open recent apps, hold the <span class="hi">TakeTheBluePill</span> card and tap the lock. Then clearing memory won\'t kill it. <span class="dim">You can also turn your player off in the HyperOS island settings so the islands don\'t double up.</span>'),
+      why:L('Wtedy czyszczenie pamięci jej nie zamknie.', 'Then clearing memory won\'t close it.'),
+      path: vendor === 'samsung'
+        ? P([L('ostatnie aplikacje', 'recent apps'), L('ikona ', 'icon ') + H('TakeTheBluePill') + L(' nad kartą', ' above its card'), H(L('Zablokuj tę aplikację', 'Lock this app')), L('Zrobione', 'Done')])
+        : P([L('ostatnie aplikacje', 'recent apps'), L('przytrzymaj kartę ', 'hold the ') + H('TakeTheBluePill') + L('', ' card'), L('kłódka', 'lock'), L('Zrobione', 'Done')]),
+      more: vendor === 'xiaomi' ? L('<p class="dim">Możesz też w ustawieniach wyspy HyperOS wyłączyć swój odtwarzacz, żeby wyspy się nie dublowały.</p>', '<p class="dim">You can also turn your player off in the HyperOS island settings so the islands don\'t double up.</p>') : '',
       noOpen:true }
   };
 }
@@ -454,8 +500,13 @@ function renderWizard(st) {
     let btns = '';
     if (!k.noOpen) btns += '<button class="btn" data-open="' + s.id + '">' + L('Otwórz', 'Open') + '</button>';
     if (!s.auto) btns += '<button class="btn' + (s.done ? ' on' : '') + '" data-mark="' + s.id + '">' + (s.done ? L('Zrobione √', 'Done √') : L('Zrobione', 'Done')) + '</button>';
-    else btns += '<span class="' + (s.done ? 'ok' : 'bad') + '"> ' + (s.done ? 'OK' : L('BRAK', 'MISSING')) + '</span>';
-    return '<div class="step' + (s.done ? ' done' : '') + '"><div class="t">' + (idx + 1) + '. ' + k.t + '</div><div class="d">' + k.d + '</div>' + btns + (k.extra && !s.done ? k.extra : '') + '</div>';
+    else if (s.skip) btns += '<button class="btn" data-mark="' + s.id + '">' + L('Cofnij pominięcie', 'Undo skip') + '</button><span class="yel"> ' + L('POMINIĘTE', 'SKIPPED') + '</span>';
+    else {
+      if (s.id === 'battery' && !s.done) btns += '<button class="btn" data-mark="battery">' + L('Pomiń', 'Skip') + '</button>';
+      btns += '<span class="' + (s.done ? 'ok' : 'bad') + '"> ' + (s.done ? 'OK' : L('BRAK', 'MISSING')) + '</span>';
+    }
+    const more = k.more && (!s.done || s.skip) ? '<details><summary>' + L('Nie widzisz tego? ▸', 'Can\'t see it? ▸') + '</summary>' + k.more + '</details>' : '';
+    return '<div class="step' + (s.done ? ' done' : '') + '"><div class="t">' + (idx + 1) + '. ' + k.t + '</div><div class="d">' + k.why + (s.done && !s.skip ? '' : k.path) + '</div>' + btns + more + '</div>';
   }).join('');
   $('wreq').classList.toggle('hidden', st.required);
 }

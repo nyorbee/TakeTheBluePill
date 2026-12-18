@@ -401,6 +401,8 @@ public class IslandView extends View {
      *   aparat z lewej:  aparat | okładka + equalizer + czas,
      *   aparat z prawej: okładka + equalizer + czas | aparat.
      */
+    private Boolean topCut;
+
     CLayout collapsedLayout(int h, int baseW) {
         Context ctx = getContext();
         boolean eq = Cfg.b(ctx, Cfg.SHOW_EQ);
@@ -425,9 +427,11 @@ public class IslandView extends View {
 
         CLayout L = new CLayout();
         L.cover = s;
-        // bez ułatwień dostępu wyspa wisi pod paskiem stanu, z dala od aparatu:
-        // zwykły układ bez dziury na aparat, środek wyspy w ustawionym położeniu
-        if (!mgr.overStatusBar()) {
+        // bez ułatwień dostępu wyspa wisi pod paskiem stanu, z dala od aparatu, a telefon
+        // bez wycięcia u góry nie ma aparatu do omijania: w obu razach zwykły układ
+        // bez dziury na aparat, środek wyspy w ustawionym położeniu
+        if (topCut == null) topCut = Cfg.hasTopCutout(ctx);   // wycięcie się nie zmienia, liczymy raz
+        if (!mgr.overStatusBar() || !topCut) {
             int x = 3 * u;
             L.coverX = x;
             x += s;
