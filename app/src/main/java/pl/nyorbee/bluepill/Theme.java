@@ -83,8 +83,10 @@ public final class Theme {
         float h = hsv[0], sat = hsv[1], v = hsv[2];
         if (v < 0.18f) return BLACK;
         if (sat < 0.15f) return v > 0.85f ? WHITE : (v < 0.30f ? BLACK : GRAY);
+        if (sat < 0.30f && v < 0.45f) return BLACK;   // ciemne, wyblakłe barwy (np. sina szarość nocnego zdjęcia) oko widzi jako czerń
         if (h >= 15 && h < 45 && v < 0.55f) return BROWN;
-        if (h < 15 || h >= 335) return RED;
+        // jasny, mało nasycony czerwony to dla oka róż (pastele), nie czerwień
+        if (h < 15 || h >= 335) return (sat < 0.45f && v > 0.70f) ? PINK : RED;
         if (h < 40) return ORANGE;
         if (h < 70) return YELLOW;
         if (h < 150) return GREEN;
@@ -105,22 +107,33 @@ public final class Theme {
      *    (czarny, biały, szary, brązowy, czerwony, pomarańczowy, żółty, zielony,
      *    seledynowy, turkusowy, niebieski, fioletowy, różowy),
      * 2) grupa z największym udziałem decyduje o motywie, a przy niebieskim, czarnym,
-     *    białym i szarym motyw rozdziela drugi kolor (jeśli zajmuje min. 6% okładki).
+     *    białym i szarym motyw rozdziela drugi kolor (jeśli zajmuje min. 6% okładki),
+     * 3) pomarańcz/żółć z dużą domieszką czerwieni daje motyw czerwony.
      */
     public static Theme forCover(Bitmap src) {
         Bitmap s;
         try {
             Bitmap b = src.getConfig() == Bitmap.Config.HARDWARE ? src.copy(Bitmap.Config.ARGB_8888, false) : src;
-            s = Bitmap.createScaledBitmap(b, 32, 32, true);
+            // tylko środkowy kwadrat, czyli to, co widać na wyspie (okładki odcinków bywają panoramiczne)
+            int w = b.getWidth(), h = b.getHeight(), m = Math.min(w, h);
+            Bitmap sq = Bitmap.createBitmap(b, (w - m) / 2, (h - m) / 2, m, m);
+            s = Bitmap.createScaledBitmap(sq, 32, 32, true);
         } catch (Exception e) {
             return ALL[0];
         }
         float[] cnt = new float[GROUPS];
+        float lightBlue = 0;   // jasne, pastelowe niebieskie (niebo, mgiełka)
+        float[] hsv = new float[3];
         for (int y = 0; y < 32; y++) {
             for (int x = 0; x < 32; x++) {
-                int g = group(s.getPixel(x, y));
+                int px = s.getPixel(x, y);
+                int g = group(px);
                 // kolory liczą się trochę mocniej niż czerń, biel i szarość tła okładki
                 cnt[g] += g <= GRAY ? 1f : 1.3f;
+                if (g == BLUE) {
+                    Color.colorToHSV(px | 0xFF000000, hsv);
+                    if (hsv[2] > 0.70f && hsv[1] < 0.50f) lightBlue += 1.3f;
+                }
             }
         }
         int first = 0;
@@ -132,11 +145,28 @@ public final class Theme {
             if (i == first || cnt[i] < total * 0.06f) continue;
             if (second < 0 || cnt[i] > cnt[second]) second = i;
         }
-        return byId(pick(first, second));
+        // czerwień i pomarańcz (ogień, zachód słońca) leżą obok siebie: gdy czerwieni jest
+        // sporo, okładka „wygląda na czerwoną”, nawet jeśli pomarańczu jest trochę więcej
+        boolean warm = first == ORANGE || first == YELLOW || first == BROWN;
+        if (warm && cnt[RED] >= cnt[first] * 0.5f && cnt[RED] >= total * 0.15f) return byId("tverr");
+        // biała/kremowa okładka z czerwienią bez niebieskiego: z domieszką różu (róże, Aladdin Sane)
+        // róż, czysta czerwień na bieli (Serial) – czerwony
+        if (first == WHITE && second == RED && cnt[BLUE] < total * 0.10f)
+            return byId(cnt[PINK] >= total * 0.03f ? "hotpink" : "tverr");
+        float colored = 0;
+        for (int i = BROWN; i < GROUPS; i++) colored += cnt[i];
+        // czarno-białe zdjęcie (biel, czerń i szarości, prawie bez kolorów): szary AMI BIOS
+        if (first == WHITE && second == BLACK && cnt[BLACK] >= total * 0.15f
+                && cnt[GRAY] >= total * 0.05f && colored < total * 0.10f) return byId("ami");
+        // jasny błękit z szarościami (zdjęcie w mgiełce): pastelowy Turquoise
+        if (first == BLUE && second == GRAY && lightBlue >= cnt[BLUE] * 0.5f) return byId("turq");
+        // czerń z wyraźnym fioletem (Purple Rain): CGA paleta 1
+        if (first == BLACK && cnt[VIOLET] >= total * 0.05f) return byId("cga1");
+        return byId(pick(first, second, second >= 0 ? cnt[second] / total : 0f));
     }
 
     /** Tabela: dominujący kolor (i ewentualnie drugi) → motyw. */
-    static String pick(int first, int second) {
+    static String pick(int first, int second, float share2) {
         switch (first) {
             case RED: return "tverr";
             case ORANGE:
@@ -150,17 +180,20 @@ public final class Theme {
             case BLUE:
                 if (second == RED || second == PINK) return "award";
                 if (second == YELLOW || second == ORANGE) return "tp7";
-                if (second == TEAL || second == PALE_CYAN) return "nc";
+                if (second == PALE_CYAN) return "turq";    // pastelowy błękit z miętą
+                if (second == TEAL) return "nc";
                 if (second == GRAY) return "edit";
                 return "bsod";
             case BLACK:
                 if (second == GREEN) return "mono";
-                if (second == RED || second == YELLOW) return "cga0";
-                if (second == ORANGE || second == BROWN) return "amber";
+                if (second == RED && share2 >= 0.10f) return "tverr";   // czarna okładka z czerwienią
+                if (second == YELLOW) return share2 >= 0.30f ? "amber" : "cga0";
+                if ((second == ORANGE || second == BROWN) && share2 >= 0.20f) return "amber";   // mały płomień na czerni to dalej czerń
                 if (second == PINK || second == VIOLET || second == TEAL || second == PALE_CYAN) return "cga1";
                 return "prompt";
             case WHITE:
                 if (second == GREEN) return "emerald";
+                if (second == ORANGE || second == BROWN || second == YELLOW) return "amber";   // np. twarz na beżowym tle
                 if (second == PINK || second == VIOLET) return "hotpink";
                 return "win31";
             case GRAY:
