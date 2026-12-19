@@ -70,6 +70,265 @@ public final class Theme {
         return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     }
 
+    // ===================== paleta z okładki (tryb "Kolor z okładki") =====================
+
+    /** Plama koloru okładki: średni kolor, jego najżywsza połowa i udział w obrazku. */
+    private static final class Spot {
+        int mean, rep;
+        double share;
+
+        Spot(int mean, int rep, double share) {
+            this.mean = mean;
+            this.rep = rep;
+            this.share = share;
+        }
+    }
+
+    /**
+     * Cała paleta wyspy z kolorów okładki, każda część z innej plamy koloru:
+     * tło – kolor, którego jest najwięcej; przyciski – druga duża plama (też biała czy czarna);
+     * pasek postępu i ramka – wyrazisty, nawet mały akcent; podtytuł – drugi akcent, jeśli jest.
+     * Napisy mają zawsze odpowiedni kontrast z tłem (jasne na ciemnym i odwrotnie).
+     * Liczone tylko ze środkowego kwadratu, czyli z tego, co widać na wyspie.
+     */
+    public static Theme forCoverColors(Bitmap src) {
+        java.util.List<Spot> cl;
+        try {
+            cl = spots(src);
+        } catch (Exception e) {
+            return forBg(0xFF0000AA);
+        }
+        Spot b = null;
+        double bs = -1;
+        for (Spot c : cl) {
+            double sc = c.share * (1 + 0.3 * vivid(c.mean)) * (lum(c.mean) < 0.03 ? 1.1 : 1);
+            if (sc > bs) { bs = sc; b = c; }
+        }
+        int bg = b.mean;
+        boolean dark = lum(bg) < 0.18;
+        java.util.List<Spot> oth = new java.util.ArrayList<>();
+        for (Spot c : cl) if (c != b && dist(c.mean, bg) > 40 && c.share >= 0.012) oth.add(c);
+
+        // przyciski: duża plama, kolorowa ma przewagę, kolor skóry nie (twarze na okładkach)
+        Spot btnc = null;
+        double best = -1;
+        for (Spot c : oth) {
+            if (c.share < 0.05) continue;
+            double sc = c.share * (1 + 2 * vivid(c.rep)) * skin(c.rep);
+            if (sc > best) { best = sc; btnc = c; }
+        }
+        if (btnc == null) {
+            for (Spot c : oth) {
+                double sc = vivid(c.rep) * Math.sqrt(c.share);
+                if (sc > best) { best = sc; btnc = c; }
+            }
+        }
+        // akcenty: wyraziste plamy, nawet małe
+        java.util.List<Spot> viv = new java.util.ArrayList<>();
+        for (Spot c : oth)
+            if (c != btnc && vivid(c.rep) >= 0.35 && (skin(c.rep) == 1 || vivid(c.rep) >= 0.6)) viv.add(c);
+        Spot accc = null;
+        best = -1;
+        for (Spot c : viv) {
+            double sc = vivid(c.rep) * Math.sqrt(c.share) * skin(c.rep);
+            if (sc > best) { best = sc; accc = c; }
+        }
+        float[] hb = hsl(bg);
+        int btn = btnc == null ? fromHsl(hb[0], dark ? 0.75f : 0.3f, Math.min(1f, hb[2] + 0.3f))
+                : (vivid(btnc.rep) >= 0.35 ? btnc.rep : btnc.mean);
+        int acc = accc != null && dist(accc.rep, btn) > 40 ? accc.rep : btn;
+        // drugi akcent, inny niż pasek i przyciski, na podtytuł
+        int sub0 = acc;
+        best = -1;
+        for (Spot c : viv) {
+            if (c == accc || dist(c.rep, acc) <= 60 || dist(c.rep, btn) <= 60) continue;
+            double sc = vivid(c.rep) * Math.sqrt(c.share);
+            if (sc > best) { best = sc; sub0 = c.rep; }
+        }
+        btn = push(btn, bg, 1.8);
+        acc = push(acc, bg, 3.0);
+        int border = vivid(acc) > vivid(btn) ? acc : btn;
+        float ha = hsl(acc)[0];
+        int title = push(fromHsl(ha, dark ? 0.94f : 0.1f, 0.4f), bg, 7.0);
+        int sub = push(sub0, bg, 4.5);
+        int dim = mix(bg, title, 0.22f);
+        int btnText = contrast(0xFF000000, btn) >= contrast(0xFFFFFFFF, btn) ? 0x000000 : 0xFFFFFF;
+        int shadow = lum(bg) < 0.03 ? mix(btn, 0xFF000000, 0.75f) : mix(bg, 0xFF000000, 0.6f);
+        return new Theme("coverC", bg & 0xFFFFFF, title & 0xFFFFFF, sub & 0xFFFFFF, acc & 0xFFFFFF, dim & 0xFFFFFF,
+                border & 0xFFFFFF, btn & 0xFFFFFF, btnText, shadow & 0xFFFFFF);
+    }
+
+    /** Główne plamy kolorów okładki (k-średnie na 48×48, potem łączenie podobnych). */
+    private static java.util.List<Spot> spots(Bitmap src) {
+        Bitmap bm = src.getConfig() == Bitmap.Config.HARDWARE ? src.copy(Bitmap.Config.ARGB_8888, false) : src;
+        int w = bm.getWidth(), h = bm.getHeight(), m = Math.min(w, h), N = 48, K = 10;
+        Bitmap s = Bitmap.createScaledBitmap(Bitmap.createBitmap(bm, (w - m) / 2, (h - m) / 2, m, m), N, N, true);
+        int[] px = new int[N * N];
+        s.getPixels(px, 0, N, 0, 0, N, N);
+        int n = px.length;
+        double[][] c = new double[K][];
+        double[] mean = new double[3];
+        for (int p : px) { mean[0] += Color.red(p); mean[1] += Color.green(p); mean[2] += Color.blue(p); }
+        for (int k = 0; k < 3; k++) mean[k] /= n;
+        c[0] = mean;
+        // start: kolejne kolory najbardziej odległe od już wybranych
+        double[] md = new double[n];
+        for (int i = 0; i < n; i++) md[i] = d2(px[i], c[0]);
+        for (int k = 1; k < K; k++) {
+            int bi = 0;
+            for (int i = 1; i < n; i++) if (md[i] > md[bi]) bi = i;
+            c[k] = new double[]{Color.red(px[bi]), Color.green(px[bi]), Color.blue(px[bi])};
+            for (int i = 0; i < n; i++) md[i] = Math.min(md[i], d2(px[i], c[k]));
+        }
+        int[] asg = new int[n];
+        for (int it = 0; it < 8; it++) {
+            double[][] sum = new double[K][3];
+            int[] cnt = new int[K];
+            for (int i = 0; i < n; i++) {
+                int j = 0;
+                double dd = Double.MAX_VALUE;
+                for (int k = 0; k < K; k++) { double e = d2(px[i], c[k]); if (e < dd) { dd = e; j = k; } }
+                asg[i] = j;
+                sum[j][0] += Color.red(px[i]); sum[j][1] += Color.green(px[i]); sum[j][2] += Color.blue(px[i]);
+                cnt[j]++;
+            }
+            for (int k = 0; k < K; k++) if (cnt[k] > 0) for (int q = 0; q < 3; q++) c[k][q] = sum[k][q] / cnt[k];
+        }
+        java.util.List<Spot> out = new java.util.ArrayList<>();
+        for (int k = 0; k < K; k++) {
+            java.util.List<Integer> mem = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) if (asg[i] == k) mem.add(px[i]);
+            if (mem.isEmpty()) continue;
+            int mc = Color.rgb((int) Math.round(c[k][0]), (int) Math.round(c[k][1]), (int) Math.round(c[k][2]));
+            // najżywsza połowa plamy: tak oko widzi jej kolor (cienie i przejścia go brudzą)
+            java.util.Collections.sort(mem, (x, y) -> Double.compare(vivid(y), vivid(x)));
+            int top = Math.max(1, mem.size() / 2);
+            double r = 0, g = 0, bl = 0;
+            for (int i = 0; i < top; i++) { r += Color.red(mem.get(i)); g += Color.green(mem.get(i)); bl += Color.blue(mem.get(i)); }
+            int rep = Color.rgb((int) Math.round(r / top), (int) Math.round(g / top), (int) Math.round(bl / top));
+            out.add(new Spot(mc, rep, mem.size() / (double) n));
+        }
+        java.util.Collections.sort(out, (x, y) -> Double.compare(y.share, x.share));
+        // prawie takie same kolory to jedna plama
+        java.util.List<Spot> m1 = new java.util.ArrayList<>();
+        for (Spot sp : out) {
+            Spot into = null;
+            for (Spot t : m1) if (dist(sp.mean, t.mean) < 28) { into = t; break; }
+            if (into != null) into.share += sp.share;
+            else m1.add(sp);
+        }
+        // kolorowe plamy w tym samym odcieniu (np. kilka różów) to dla oka jeden kolor
+        java.util.List<Spot> m2 = new java.util.ArrayList<>();
+        for (Spot sp : m1) {
+            Spot into = null;
+            for (Spot t : m2)
+                if (vivid(sp.rep) >= 0.2 && vivid(t.rep) >= 0.2 && hueDiff(sp.rep, t.rep) <= 25 && dist(sp.mean, t.mean) < 110) {
+                    into = t;
+                    break;
+                }
+            if (into != null) {
+                float f = (float) (sp.share / (sp.share + into.share));
+                into.mean = mix(into.mean, sp.mean, f);
+                into.rep = mix(into.rep, sp.rep, f);
+                into.share += sp.share;
+            } else m2.add(sp);
+        }
+        return m2;
+    }
+
+    private static float hueDiff(int a, int b) {
+        float[] x = new float[3], y = new float[3];
+        Color.colorToHSV(a | 0xFF000000, x);
+        Color.colorToHSV(b | 0xFF000000, y);
+        float d = Math.abs(x[0] - y[0]) % 360f;
+        return Math.min(d, 360f - d);
+    }
+
+    /** Kolor skóry (twarze na okładkach) nie nadaje się na akcent. */
+    private static double skin(int c) {
+        float[] v = new float[3];
+        Color.colorToHSV(c | 0xFF000000, v);
+        return (v[0] >= 5 && v[0] <= 45 && v[1] >= 0.2f && v[1] <= 0.65f && v[2] >= 0.45f) ? 0.4 : 1.0;
+    }
+
+    private static double d2(int p, double[] c) {
+        double r = Color.red(p) - c[0], g = Color.green(p) - c[1], b = Color.blue(p) - c[2];
+        return 2 * r * r + 4 * g * g + 3 * b * b;
+    }
+
+    private static double dist(int a, int b) {
+        double r = Color.red(a) - Color.red(b), g = Color.green(a) - Color.green(b), bl = Color.blue(a) - Color.blue(b);
+        return Math.sqrt(2 * r * r + 4 * g * g + 3 * bl * bl) / 3;
+    }
+
+    /** Jak bardzo kolor jest „kolorowy” (nasycenie, ale ciemne barwy się nie liczą). */
+    private static double vivid(int c) {
+        float[] v = new float[3];
+        Color.colorToHSV(c | 0xFF000000, v);
+        return v[1] * Math.min(1f, v[2] * 2f);
+    }
+
+    private static double lum(int c) {
+        return 0.2126 * lin(Color.red(c)) + 0.7152 * lin(Color.green(c)) + 0.0722 * lin(Color.blue(c));
+    }
+
+    private static double contrast(int a, int b) {
+        double la = lum(a), lb = lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    /** Rozjaśnia (na ciemnym tle) albo przyciemnia kolor, zachowując odcień, aż będzie czytelny. */
+    private static int push(int c, int bg, double target) {
+        if (contrast(c, bg) >= target) return c;
+        float[] h = hsl(c);
+        boolean up = lum(bg) < 0.18;
+        for (int i = 1; i <= 100; i++) {
+            float l = up ? h[1] + (1 - h[1]) * i / 100f : h[1] * (1 - i / 100f);
+            int c2 = fromHsl(h[0], l, h[2]);
+            if (contrast(c2, bg) >= target) return c2;
+        }
+        return up ? 0xFFFFFFFF : 0xFF000000;
+    }
+
+    private static int mix(int a, int b, float t) {
+        return Color.rgb(Math.round(Color.red(a) * (1 - t) + Color.red(b) * t),
+                Math.round(Color.green(a) * (1 - t) + Color.green(b) * t),
+                Math.round(Color.blue(a) * (1 - t) + Color.blue(b) * t));
+    }
+
+    /** {odcień 0..1, jasność, nasycenie} jak colorsys.rgb_to_hls. */
+    private static float[] hsl(int c) {
+        float r = Color.red(c) / 255f, g = Color.green(c) / 255f, b = Color.blue(c) / 255f;
+        float mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+        float l = (mx + mn) / 2f, s = 0f, h = 0f;
+        if (mx != mn) {
+            float d = mx - mn;
+            s = l <= 0.5f ? d / (mx + mn) : d / (2f - mx - mn);
+            if (mx == r) h = ((g - b) / d) / 6f;
+            else if (mx == g) h = (2f + (b - r) / d) / 6f;
+            else h = (4f + (r - g) / d) / 6f;
+            if (h < 0) h += 1f;
+        }
+        return new float[]{h, l, s};
+    }
+
+    private static int fromHsl(float h, float l, float s) {
+        l = Math.max(0f, Math.min(1f, l));
+        s = Math.max(0f, Math.min(1f, s));
+        if (s == 0f) { int v = Math.round(l * 255); return Color.rgb(v, v, v); }
+        float m2 = l <= 0.5f ? l * (1 + s) : l + s - l * s, m1 = 2 * l - m2;
+        return Color.rgb(Math.round(hv(m1, m2, h + 1f / 3) * 255), Math.round(hv(m1, m2, h) * 255),
+                Math.round(hv(m1, m2, h - 1f / 3) * 255));
+    }
+
+    private static float hv(float m1, float m2, float h) {
+        h = h - (float) Math.floor(h);
+        if (h < 1f / 6) return m1 + (m2 - m1) * h * 6;
+        if (h < 0.5f) return m2;
+        if (h < 2f / 3) return m1 + (m2 - m1) * (2f / 3 - h) * 6;
+        return m1;
+    }
+
     // ===================== motyw dobrany do okładki =====================
 
     // Grupy kolorów okładki

@@ -101,7 +101,7 @@
   .win .grp { color:#0000AA; margin:8px 0 2px; }
   .win .btn { background:#0000AA; color:var(--hi); }
   .win .btn:active { background:var(--cyan); color:var(--blk); }
-  .cyc { flex:1; text-align:center; background:var(--blk); color:var(--yel); border:2px solid var(--fg); padding:4px 0; }
+  .cyc { flex:1; text-align:center; background:var(--blk); color:var(--yel); border:2px solid var(--fg); padding:6px 4px; font:inherit; cursor:pointer; }
   .demo-bar { display:flex; flex-wrap:wrap; align-items:center; }
   ul { margin:4px 0; padding-left:20px; }
   li { margin:4px 0; }
@@ -124,36 +124,44 @@
 <!-- ======================= KREATOR ======================= -->
 <main id="wizard" class="hidden">
   <h1 data-t="h1">═══ KREATOR PIERWSZEGO URUCHOMIENIA ═══</h1>
-  <p data-t="wintro">Przejdź kroki po kolei. Każdy przycisk otwiera właściwe ustawienia, a po powrocie status sprawdza się sam. Części ustawień producenta telefon nie zdradza, więc te potwierdzasz przyciskiem <span class="hi">[&nbsp;Zrobione&nbsp;]</span>.</p>
+  <p data-t="wintro">Przejdź kroki po kolei. Przycisk przy każdym kroku otwiera odpowiednie ustawienia telefonu, a po powrocie aplikacja sama sprawdzi, czy się udało. Niektórych ustawień nie da się sprawdzić – te potwierdź przyciskiem <span class="hi">[&nbsp;Zrobione&nbsp;]</span>.</p>
   <div class="prog" id="wprog"></div>
   <div id="steps"></div>
-  <p id="wreq" class="warn hidden" data-t="wreq">Wymagany jest krok 1 oraz krok 2 albo 3. Bez nich wyspa nie zadziała.</p>
-  <button class="btn big" id="wnext" data-t="wnext">Dalej → ustawienia</button>
+  <p id="wreq" class="warn hidden" data-t="wreq">Bez kroku 1 i jednego z kroków 2 lub 3 wyspa nie zadziała.</p>
+  <button class="btn big" id="wnext" data-t="wnext">Dalej → przejdź do aplikacji</button>
 </main>
 
 <!-- ======================= USTAWIENIA ======================= -->
 <main id="settings" class="hidden">
   <div id="permwarn" data-glob class="warn hidden" data-t="permwarn">!!! Brakuje uprawnień. Wyspa nie zadziała. <u id="permfix">Otwórz kreator</u></div>
+  <div id="appswarn" data-glob class="warn hidden" data-t="appswarn">!!! Nie wybrano żadnej aplikacji. Wyspa się nie pokaże. <u id="appsfix">Wybierz aplikacje</u></div>
 
   <fieldset id="profHead">
     <legend id="profTitle">═ PROFIL ═</legend>
     <span class="chk" id="profOn" data-t="profOn">Używaj własnych ustawień dla tej aplikacji</span>
-    <p class="dim" data-t="prof_p">Zmień tu tylko to, co ma być inne dla tej aplikacji. Ustawienie, którego nie ruszysz, idzie za ustawieniami głównymi i zmienia się razem z nimi. Rozmiar, położenie i lista aplikacji są wspólne dla wszystkich.</p>
+    <p class="dim" data-t="prof_p">Tu ustawiasz tylko to, co ma być inne dla tej aplikacji. Wszystko, czego nie zmienisz, działa tak jak w ustawieniach głównych. Rozmiar, położenie i lista aplikacji są wspólne dla wszystkich.</p>
     <button class="btn" id="profBack" data-t="profBack">← Ustawienia główne</button>
     <button class="btn" id="profClear" data-t="profClear">Wyczyść profil</button>
   </fieldset>
 
   <fieldset data-glob>
     <legend data-t="lg_status">═ STATUS ═</legend>
-    <p data-t="st_svc">Odczyt odtwarzacza: <span id="svc"></span></p>
-    <p data-t="st_acc">Wyspa nad paskiem stanu: <span id="acc"></span></p>
+    <p data-t="st_svc">Wykrywanie odtwarzacza: <span id="svc"></span></p>
+    <p data-t="st_acc">Położenie wyspy: <span id="acc"></span></p>
     <p data-t="st_perm">Uprawnienia: <span id="permcount"></span></p>
     <button class="btn" id="openwiz" data-t="openwiz">Kreator uprawnień</button>
   </fieldset>
 
+  <fieldset data-glob>
+    <legend data-t="lg_apps">═ APLIKACJE ═</legend>
+    <p data-t="apps_p">Wyspa pokazuje się tylko przy zaznaczonych odtwarzaczach. Stuknij aplikację, żeby ją włączyć lub wyłączyć. Przycisk ⚙ – osobne ustawienia dla tej aplikacji (np. inne kolory albo gesty).</p>
+    <div id="apps"></div>
+    <button class="btn" id="appsAdd" data-t="appsAdd">Dodaj aplikacje…</button>
+  </fieldset>
+
   <fieldset>
     <legend data-t="lg_demo">═ PODGLĄD (DEMO) ═</legend>
-    <p data-t="demo_p">Pokazuje wyspę z przykładowym odcinkiem, żeby było widać, co ustawiasz. Możesz ją też stukać i przytrzymywać jak prawdziwą.</p>
+    <p data-t="demo_p">Pokazuje przykładową wyspę, żeby od razu było widać zmiany w ustawieniach. Działa jak prawdziwa – możesz ją stukać i przytrzymywać.</p>
     <div class="demo-bar">
       <button class="btn" id="demoBtn">DEMO: WYŁ</button>
       <button class="btn" id="demoCol" data-t="demoCol">Zwinięta</button>
@@ -162,26 +170,33 @@
     <p id="demoErr" class="bad hidden" data-t="demoErr">Najpierw włącz ułatwienia dostępu albo wyświetlanie nad innymi aplikacjami (kreator, kroki 2 i 3).</p>
   </fieldset>
 
+  <fieldset data-glob>
+    <legend data-t="lg_size">═ ROZMIAR I POŁOŻENIE ═</legend>
+    <div id="sizeRows"></div>
+    <button class="btn" id="fitcam" data-t="fitcam">Dopasuj do aparatu</button>
+    <p id="fitmsg" class="dim"></p>
+  </fieldset>
+
   <fieldset>
     <legend data-t="lg_color">═ KOLOR WYSPY ═</legend>
     <div class="pk" data-pk="colorMode,theme,color"></div>
     <span class="radio" data-cm="theme" data-t="cm_theme">Motyw z epoki DOS-a</span>
     <span class="radio" data-cm="coverTheme" data-t="cm_coverTheme">Motyw dobrany do okładki</span>
     <span class="radio" data-cm="custom" data-t="cm_custom">Własny kolor</span>
-    <span class="radio" data-cm="cover" data-t="cm_cover">Kolor z okładki</span>
+    <span class="radio" data-cm="cover" data-t="cm_cover">Kolory z okładki (cała wyspa)</span>
     <div id="themeBox">
       <div class="themes" id="themes"></div>
     </div>
-    <p id="coverThemeNote" class="dim hidden" data-t="coverThemeNote">Motyw wybiera dominujący kolor okładki: czerwony → TV błąd, pomarańczowy, żółty, brązowy → monitor bursztynowy, zielony → monitor zielony, seledynowy → Turquoise, turkusowy → TV pomoc, niebieski → Win 9x, fioletowy → CGA 1, różowy → Hot Pink, czarny → wiersz poleceń, biały → Windows 3.1, szary → AMI BIOS. Drugi kolor rozdziela niebieski (z czerwienią Award, z żółtym Turbo Pascal, z turkusem Norton Commander, z szarym Edit), czarny (z zielenią monitor zielony, z czerwienią lub żółtym CGA 0, z różem CGA 1), biały (z zielenią Emerald City, z różem Hot Pink) i szary (z zielenią Turbo Vision). Bez okładki działa motyw zaznaczony niżej.</p>
+    <p id="coverThemeNote" class="dim hidden" data-t="coverThemeNote">Program sam wybiera motyw pasujący do kolorów okładki (np. czerwona → błąd Turbo Vision, zielona → monitor zielony, niebieska → Win 9x). Gdy nie ma okładki, działa motyw zaznaczony niżej.</p>
     <div id="customBox">
       <p class="row">HEX: <input type="text" id="hex" maxlength="7" spellcheck="false" autocomplete="off"><span id="preview"></span></p>
-      <p class="dim" data-t="palette">Paleta DOS (kolory napisów dobierają się same do jasności tła):</p>
+      <p class="dim" data-t="palette">Kolor z palety DOS – napisy same dopasują się do jasności tła:</p>
       <div class="swatches" id="sw"></div>
       <canvas id="wheel" width="220" height="220"></canvas>
       <div class="row"><div class="lbl" data-t="bright">Jasność <em id="vval"></em></div>
         <div class="ctl"><div class="rw"><input type="range" id="vslider" min="0" max="100"></div></div></div>
     </div>
-    <p id="coverNote" class="dim hidden" data-t="coverNote">Kolor bierze się z okładki i jest przyciemniany, a kolory napisów dobierają się same.</p>
+    <p id="coverNote" class="dim hidden" data-t="coverNote">Tło, przyciski i pasek biorą różne kolory z okładki. Napisy są zawsze czytelne.</p>
   </fieldset>
 
   <fieldset>
@@ -207,14 +222,17 @@
     <span class="radio" data-bm="1" data-t="bm1">Przewijanie: «10 ▐▐ 30»</span>
     <span class="radio" data-bm="2" data-t="bm2">Poprzedni / następny: |◄ ▐▐ ►|</span>
     <div id="btnRows"></div>
-    <p class="dim" data-t="btn_note">„Poprzedni” w większości odtwarzaczy najpierw wraca na początek nagrania, a dopiero drugie naciśnięcie cofa do poprzedniego. W AntennaPod „następny” przechodzi do następnego odcinka w kolejce.</p>
+    <p class="dim" data-t="btn_note">„Poprzedni” w większości odtwarzaczy najpierw wraca na początek utworu, a dopiero drugie naciśnięcie przechodzi do poprzedniego. W AntennaPod „następny” włącza kolejny odcinek z kolejki.</p>
   </fieldset>
 
-  <fieldset data-glob>
-    <legend data-t="lg_size">═ ROZMIAR I POŁOŻENIE ═</legend>
-    <div id="sizeRows"></div>
-    <button class="btn" id="fitcam" data-t="fitcam">Ustaw na aparacie</button>
-    <p id="fitmsg" class="dim"></p>
+  <fieldset>
+    <legend data-t="lg_gest">═ GESTY ═</legend>
+    <p class="dim" data-t="gest_note">Przyciski na rozwiniętej wyspie działają zawsze tak samo. Stuknięcie poza wyspą ją zwija. Jeśli przypiszesz coś do podwójnego stuknięcia, pojedyncze zadziała z lekkim opóźnieniem (ok. 0,3 s) – telefon musi chwilę poczekać, żeby odróżnić je od podwójnego.</p>
+    <p class="row yel" data-t="g_col">Zwinięta wyspa:</p>
+    <div id="gestCol"></div>
+    <p class="row yel" data-t="g_exp">Rozwinięta wyspa (poza przyciskami):</p>
+    <div id="gestExp"></div>
+    <span class="chk" data-b="hidePausedOnly" data-t="hidePausedOnly">„Schowaj wyspę” działa tylko w czasie pauzy</span>
   </fieldset>
 
   <fieldset>
@@ -222,33 +240,16 @@
     <div id="behRows1"></div>
     <span class="chk" data-b="haptic" data-t="haptic">Wibracja przy przyciskach i gestach</span>
     <span class="chk" data-glob data-b="hideLand" data-t="hideLand">Chowaj wyspę, gdy telefon jest w poziomie</span>
-    <span class="chk" data-b="colTime" data-t="colTime">Pozostały czas na zwiniętej wyspie (za equalizerem)</span>
+    <span class="chk" data-b="colTime" data-t="colTime">Pozostały czas na zwiniętej wyspie (obok equalizera)</span>
     <span class="chk" data-b="seekBar" data-t="seekBar">Przewijanie paskiem postępu (stuknij lub przeciągnij)</span>
-    <span class="chk" data-b="neverHide" data-t="neverHide">Zwinięta nie znika podczas odtwarzania</span>
+    <span class="chk" data-b="neverHide" data-t="neverHide">Podczas odtwarzania zwinięta wyspa jest cały czas widoczna</span>
     <div id="behRows2"></div>
-    <p class="dim" data-t="beh_note">Schowana zwinięta wyspa wraca przy nowym odcinku/utworze oraz przy pauzie i wznowieniu. Gdy odtwarzacz zakończy odtwarzanie (zatrzymanie, zamknięcie aplikacji), wyspa zawsze się chowa, nawet przy pauzie ustawionej na „nigdy”.</p>
-  </fieldset>
-
-  <fieldset data-glob>
-    <legend data-t="lg_apps">═ APLIKACJE ═</legend>
-    <p data-t="apps_p">Wyspa pokazuje tylko te aplikacje. Odznaczona aplikacja zniknie z listy po ponownym otwarciu ustawień. Przycisk ⚙ otwiera własne ustawienia aplikacji (np. inne gesty albo kolory dla odtwarzacza muzyki).</p>
-    <div id="apps"></div>
-    <button class="btn" id="appsAdd" data-t="appsAdd">Dodaj aplikacje…</button>
-  </fieldset>
-
-  <fieldset>
-    <legend data-t="lg_gest">═ GESTY ═</legend>
-    <p class="dim" data-t="gest_note">Na rozwiniętej przyciski działają zawsze tak samo. Dotknięcie poza wyspą zawsze ją zwija. Jeśli ustawisz podwójne stuknięcie, pojedyncze zadziała z małym opóźnieniem (ok. 0,3 s), bo telefon czeka, czy będzie drugie.</p>
-    <p class="row yel" data-t="g_col">Zwinięta wyspa:</p>
-    <div id="gestCol"></div>
-    <p class="row yel" data-t="g_exp">Rozwinięta wyspa (poza przyciskami):</p>
-    <div id="gestExp"></div>
-    <span class="chk" data-b="hidePausedOnly" data-t="hidePausedOnly">„Schowaj wyspę” działa tylko przy pauzie (podczas odtwarzania gest nic nie robi)</span>
+    <p class="dim" data-t="beh_note">Schowana wyspa wraca, gdy zacznie się nowy utwór lub odcinek albo gdy wstrzymasz lub wznowisz odtwarzanie. Po zatrzymaniu (stop) albo zamknięciu odtwarzacza wyspa znika.</p>
   </fieldset>
 
   <fieldset data-glob>
     <legend data-t="lg_bk">═ KOPIA USTAWIEŃ ═</legend>
-    <p data-t="bk_p">Zapisz wszystkie ustawienia, razem z profilami aplikacji, do pliku albo wczytaj je z pliku, np. po zmianie telefonu. Uprawnień plik nie zawiera.</p>
+    <p data-t="bk_p">Zapisz wszystkie ustawienia (także osobne ustawienia aplikacji) do pliku, np. przed zmianą telefonu, i wczytaj je później. Uprawnień nie da się zapisać – po wczytaniu na nowym telefonie przejdź kreator jeszcze raz.</p>
     <button class="btn" id="bkExp" data-t="bkExp">Eksportuj do pliku</button>
     <button class="btn" id="bkImp" data-t="bkImp">Importuj z pliku</button>
     <p id="bkMsg" class="dim"></p>
@@ -256,7 +257,7 @@
 
   <fieldset data-glob>
     <legend data-t="lg_about">═ O PROGRAMIE ═</legend>
-    <p data-t="about1">TakeTheBluePill v<span class="v2"></span> – wyspa multimediów w stylu DOS.</p>
+    <p data-t="about1">TakeTheBluePill v<span class="v2"></span> – wyspa odtwarzacza w stylu DOS-a.</p>
     <p class="dim" data-t="font">Czcionka: Px437 IBM VGA 8x16, Ultimate Oldschool PC Font Pack, © VileR (int10h.org), licencja CC BY-SA 4.0.</p>
     <p data-t="site">Strona: <a href="https://itguy.com.pl" style="color:var(--cyan)">itguy.com.pl</a></p>
     <p data-t="priv"><a href="https://github.com/nyorbee/TakeTheBluePill/blob/main/PRIVACY.md" style="color:var(--cyan)">Polityka prywatności</a> – aplikacja nie zbiera i nie wysyła żadnych danych.</p>
@@ -273,9 +274,9 @@
   <div class="win">
     <div class="wt" data-t="acc_t">═ Ułatwienia dostępu ═</div>
     <div class="wb">
-      <p data-t="acc_p1">TakeTheBluePill używa usługi ułatwień dostępu (AccessibilityService) tylko po to, żeby położyć wyspę <b>nad</b> paskiem stanu, wokół aparatu. Zwykłe okno leży pod paskiem stanu i stuknięcie w wyspę ściągałoby zasłonę powiadomień.</p>
+      <p data-t="acc_p1">TakeTheBluePill używa usługi ułatwień dostępu tylko po to, żeby wyświetlić wyspę na samej górze ekranu, przy aparacie. Zwykła aplikacja nie może tam niczego pokazać.</p>
       <p data-t="acc_p2">Usługa <b>nie</b> czyta zawartości ekranu, nie widzi, co wpisujesz, i niczego nie klika za ciebie. Aplikacja nie ma dostępu do internetu, więc żadne dane nie opuszczają telefonu.</p>
-      <p data-t="acc_p3">Możesz z tego zrezygnować: wtedy wyspa wisi tuż pod paskiem stanu (potrzebne jest wyświetlanie nad innymi aplikacjami). Usługę wyłączysz w każdej chwili w ustawieniach ułatwień dostępu.</p>
+      <p data-t="acc_p3">Możesz odmówić – wtedy wyspa będzie niżej (potrzebne jest wtedy wyświetlanie nad innymi aplikacjami). Usługę możesz w każdej chwili wyłączyć w ustawieniach ułatwień dostępu.</p>
     </div>
     <div class="wf"><button class="btn" id="accNo" data-t="acc_no">Nie teraz</button> <button class="btn" id="accYes" data-t="acc_yes">Zgadzam się</button></div>
   </div>
@@ -289,6 +290,13 @@
   </div>
 </div>
 
+<div class="modal hidden" id="gestModal">
+  <div class="win">
+    <div class="wt" id="gestT"></div>
+    <div class="wb"><div id="gestList"></div></div>
+    <div class="wf"><button class="btn" id="gestNo" data-t="imp_no">Anuluj</button></div>
+  </div>
+</div>
 <div class="modal hidden" id="appsModal">
   <div class="win">
     <div class="wt" data-t="pick_t">═ Wybierz aplikacje ═</div>
@@ -309,31 +317,31 @@ const L = (pl, en) => PL ? pl : en;
 const EN = {
  "cm_theme": "DOS-era theme",
  "cm_coverTheme": "Theme matched to cover art",
- "coverThemeNote": "The main colour of the cover picks the theme: red → TV error, orange, yellow, brown → amber monitor, green → green monitor, pale cyan → Turquoise, teal → TV help, blue → Win 9x, violet → CGA 1, pink → Hot Pink, black → DOS prompt, white → Windows 3.1, grey → AMI BIOS. The second colour splits blue (with red Award, with yellow Turbo Pascal, with teal Norton Commander, with grey Edit), black (with green the green monitor, with red or yellow CGA 0, with pink CGA 1), white (with green Emerald City, with pink Hot Pink) and grey (with green Turbo Vision). Without a cover the theme selected below is used.",
- "palette": "DOS palette (text colors adapt to the background brightness):",
- "gest_note": "On the expanded island the buttons always work the same. Touching outside the island always collapses it. If you set a double tap, a single tap reacts with a short delay (about 0.3 s) because the phone waits for a second tap.",
+ "coverThemeNote": "The app picks the theme that matches the cover colours (e.g. red → Turbo Vision error, green → green monitor, blue → Win 9x). With no cover art, the theme selected below is used.",
+ "palette": "Colour from the DOS palette – text adapts to the background brightness by itself:",
+ "gest_note": "The buttons on the expanded island always work the same. Tapping outside the island collapses it. If you assign something to a double tap, a single tap reacts with a slight delay (about 0.3 s) – the phone has to wait a moment to tell it apart from a double tap.",
  "g_col": "Collapsed island:",
  "g_exp": "Expanded island (outside the buttons):",
  "h1": "═══ FIRST RUN SETUP ═══",
- "wreq": "Step 1 and either step 2 or 3 are required. Without them the island won't work.",
- "wnext": "Next → settings",
+ "wreq": "Without step 1 and one of steps 2 or 3 the island won't work.",
+ "wnext": "Next → go to the app",
  "permwarn": "!!! Missing permissions. The island won't work. <u id=\"permfix\">Open setup</u>",
  "lg_status": "═ STATUS ═",
- "st_svc": "Player access: <span id=\"svc\"></span>",
- "st_acc": "Island above status bar: <span id=\"acc\"></span>",
+ "st_svc": "Player detection: <span id=\"svc\"></span>",
+ "st_acc": "Island position: <span id=\"acc\"></span>",
  "st_perm": "Permissions: <span id=\"permcount\"></span>",
  "openwiz": "Permission setup",
  "lg_demo": "═ PREVIEW (DEMO) ═",
- "demo_p": "Shows the island with a sample episode, so you can see what you're changing. You can tap and hold it like the real one.",
+ "demo_p": "Shows a sample island, so you can see your changes right away. It works like the real one – you can tap and hold it.",
  "demoCol": "Collapsed",
  "demoExp": "Expanded",
  "demoErr": "First turn on accessibility or display over other apps (setup, steps 2 and 3).",
  "lg_color": "═ ISLAND COLOR ═",
  "cm_custom": "Custom color",
- "cm_cover": "Color from cover art",
+ "cm_cover": "Cover colours (whole island)",
  "themes": "DOS themes (text colors matched to the background):",
  "bright": "Brightness <em id=\"vval\"></em>",
- "coverNote": "The color is taken from the cover art and darkened, text colors adapt automatically.",
+ "coverNote": "Background, buttons and bar take different colours from the cover. Text always stays readable.",
  "showEq": "Equalizer on the collapsed island",
  "eq0": "Bars",
  "eq1": "LED segment bars",
@@ -348,20 +356,20 @@ const EN = {
  "bm0": "All: |◄ «10 ▐▐ 30» ►|",
  "bm1": "Seek: «10 ▐▐ 30»",
  "bm2": "Previous / next: |◄ ▐▐ ►|",
- "btn_note": "In most players \"previous\" first jumps to the start of the current recording, and only a second press goes to the previous one. In AntennaPod \"next\" goes to the next episode in the queue.",
+ "btn_note": "In most players \"previous\" first jumps to the start of the track, and only a second press goes to the previous one. In AntennaPod \"next\" plays the next episode in the queue.",
  "profOn": "Use own settings for this app",
- "prof_p": "Change only what should be different for this app. Anything you don't touch follows the main settings and changes with them. Size, position and the app list are shared by all.",
+ "prof_p": "Here you set only what should be different for this app. Anything you don't change works as in the main settings. Size, position and the app list are shared by all apps.",
  "profBack": "← Main settings",
  "profClear": "Clear profile",
  "lg_bk": "═ SETTINGS BACKUP ═",
- "bk_p": "Save all settings, including app profiles, to a file, or load them from a file, e.g. on a new phone. The file doesn't include permissions.",
+ "bk_p": "Save all settings (including separate app settings) to a file, e.g. before changing phones, and load them later. Permissions can't be saved – after loading on a new phone, go through the setup again.",
  "bkExp": "Export to file",
  "bkImp": "Import from file",
  "imp_t": "═ Import settings ═",
  "acc_t": "═ Accessibility ═",
- "acc_p1": "TakeTheBluePill uses the accessibility service (AccessibilityService) only to place the island <b>above</b> the status bar, around the camera. A normal window sits under the status bar, and tapping the island would pull down the notification shade.",
+ "acc_p1": "TakeTheBluePill uses the accessibility service only to show the island at the very top of the screen, by the camera. A normal app can't show anything there.",
  "acc_p2": "The service does <b>not</b> read screen content, doesn't see what you type and doesn't tap anything for you. The app has no internet access, so no data ever leaves the phone.",
- "acc_p3": "You can skip it: then the island hangs just below the status bar (display over other apps is needed). You can turn the service off at any time in accessibility settings.",
+ "acc_p3": "You can decline – then the island will be lower (display over other apps is needed then). You can turn the service off at any time in accessibility settings.",
  "acc_no": "Not now",
  "acc_yes": "I agree",
  "imp_no": "Cancel",
@@ -369,14 +377,15 @@ const EN = {
  "fitcam": "Fit to camera",
  "lg_beh": "═ BEHAVIOUR ═",
  "haptic": "Vibrate on buttons and gestures",
- "hidePausedOnly": "\"Hide island\" works only when paused (does nothing while playing)",
+ "hidePausedOnly": "\"Hide island\" works only while paused",
  "hideLand": "Hide the island in landscape",
- "colTime": "Remaining time on the collapsed island (after the equalizer)",
+ "colTime": "Remaining time on the collapsed island (next to the equalizer)",
  "seekBar": "Seek with the progress bar (tap or drag)",
- "neverHide": "Collapsed island stays while playing",
- "beh_note": "A hidden collapsed island comes back on a new episode/track and on pause or resume. When the player ends playback (stopped, app closed), the island always hides, even with pause set to \"never\".",
+ "neverHide": "While playing, the collapsed island stays visible all the time",
+ "beh_note": "A hidden island comes back when a new track or episode starts, or when you pause or resume. When you stop or close the player, the island disappears.",
+ "appswarn": "!!! No app selected. The island won't show. <u id=\"appsfix\">Choose apps</u>",
  "lg_apps": "═ APPS ═",
- "apps_p": "The island shows only these apps. An unchecked app disappears from the list next time you open settings. The ⚙ button opens the app's own settings (e.g. different gestures or colours for a music player).",
+ "apps_p": "The island shows only for the checked players. Tap an app to turn it on or off. The ⚙ button – separate settings for that app (e.g. different colours or gestures).",
  "appsAdd": "Add apps…",
  "pick_t": "═ Choose apps ═",
  "pick_done": "Done",
@@ -388,11 +397,11 @@ const EN = {
  "swl": "← left",
  "swr": "→ right",
  "lg_about": "═ ABOUT ═",
- "about1": "TakeTheBluePill v<span class=\"v2\"></span> – a DOS-style media island.",
+ "about1": "TakeTheBluePill v<span class=\"v2\"></span> – a DOS-style player island.",
  "font": "Font: Px437 IBM VGA 8x16, Ultimate Oldschool PC Font Pack, © VileR (int10h.org), CC BY-SA 4.0 license.",
  "site": "Website: <a href=\"https://itguy.com.pl\" style=\"color:var(--cyan)\">itguy.com.pl</a>",
  "priv": "<a href=\"https://github.com/nyorbee/TakeTheBluePill/blob/main/PRIVACY.md\" style=\"color:var(--cyan)\">Privacy policy</a> – the app doesn't collect or send any data.",
- "wintro": "Go through the steps in order. Each button opens the right settings, and the status checks itself when you come back. Some manufacturer settings can't be read by apps, so you confirm those with <span class=\"hi\">[&nbsp;Done&nbsp;]</span>."
+ "wintro": "Go through the steps in order. The button in each step opens the right phone settings, and when you come back the app checks by itself whether it worked. Some settings can't be checked – confirm those with <span class=\"hi\">[&nbsp;Done&nbsp;]</span>."
 };
 function applyLang() {
   if (PL) return;
@@ -418,8 +427,8 @@ const A_ = '<span class="ar">→</span>';
 const P = parts => '<span class="path">▶ ' + parts.join(' ' + A_ + ' ') + '</span>';
 const H = t => '<span class="hi">' + t + '</span>';
 const RESTRICTED = L(
-  '<p>Przełącznik szary albo „ustawienie ograniczone”? ' + P(['Informacje o aplikacji', H('⋮') + ' w prawym górnym rogu', H('Zezwól na ustawienia z ograniczeniami')]) + 'i wróć do tego kroku.</p><button class="btn" data-open="restricted">Informacje o aplikacji</button>',
-  '<p>Switch greyed out or “restricted setting”? ' + P(['App info', H('⋮') + ' top right', H('Allow restricted settings')]) + 'then come back to this step.</p><button class="btn" data-open="restricted">App info</button>');
+  '<p>Przełącznik jest szary albo pojawia się „ustawienie ograniczone”? Stuknij ten szary przełącznik, potem otwórz ' + H('Informacje o aplikacji') + ' i znajdź ' + H('Zezwól na ustawienia z ograniczeniami') + ' (w menu ' + H('⋮') + ' w prawym górnym rogu albo na dole strony). Potem wróć do tego kroku.</p><button class="btn" data-open="restricted">Informacje o aplikacji</button>',
+  '<p>Switch greyed out or a “restricted setting” message? Tap that greyed-out switch, then open ' + H('App info') + ' and find ' + H('Allow restricted settings') + ' (in the ' + H('⋮') + ' menu at the top right or at the bottom of the page). Then come back to this step.</p><button class="btn" data-open="restricted">App info</button>');
 const NAMES = L('<p class="dim">Nazwy opcji mogą się trochę różnić w zależności od wersji systemu.</p>', '<p class="dim">Option names can differ a little between system versions.</p>');
 
 function batteryPath(f) {
@@ -439,16 +448,16 @@ function stepsFor(vendor, brand) {
   const stock = f === 'stock';
   return {
     notif: { t:L('Dostęp do powiadomień','Notification access'),
-      why:L('Z tego wyspa wie, co gra. Treści powiadomień nie czyta.', 'This is how the island knows what\'s playing. It doesn\'t read notification content.'),
+      why:L('Dzięki temu wyspa wie, co jest odtwarzane. Nie czyta treści powiadomień.', 'This is how the island knows what\'s playing. It doesn\'t read notification content.'),
       path:P([L('Otwórz', 'Open'), L('włącz ', 'turn on ') + H('TakeTheBluePill'), H(L('Zezwól', 'Allow'))]),
       more:L('<p>Otworzyła się lista aplikacji? Znajdź na niej TakeTheBluePill (czasem trzeba przewinąć).</p>', '<p>A list of apps opened? Find TakeTheBluePill in it (you may need to scroll).</p>') + RESTRICTED },
     access: { t:L('Ułatwienia dostępu','Accessibility'),
-      why:L('Zalecane: wyspa leży nad paskiem stanu, wokół aparatu. Usługa nie czyta ekranu. Jeśli pominiesz ten krok, potrzebny jest krok 3.', 'Recommended: the island sits above the status bar, around the camera. The service doesn\'t read the screen. If you skip it, step 3 is needed.'),
-      path:P([L('Otwórz', 'Open'), H('TakeTheBluePill'), L('włącz ', 'turn on ') + H(L('Użyj TakeTheBluePill', 'Use TakeTheBluePill')), H(L('Zezwól', 'Allow'))]),
-      more:L('<p>Otworzyła się ogólna lista ułatwień dostępu? Przewiń w dół do sekcji ' + H(f === 'samsung' ? 'Zainstalowane aplikacje' : 'Pobrane aplikacje') + ' (czasem ' + H('Zainstalowane usługi') + ') i dopiero tam stuknij TakeTheBluePill.</p>',
-          '<p>The general accessibility list opened? Scroll down to ' + H(f === 'samsung' ? 'Installed apps' : 'Downloaded apps') + ' (sometimes ' + H('Installed services') + ') and tap TakeTheBluePill there.</p>') + RESTRICTED },
+      why:L('Zalecane: wyspa będzie na samej górze ekranu, przy aparacie. Usługa nie czyta ekranu. Bez tego kroku potrzebny jest krok 3.', 'Recommended: the island will be at the very top of the screen, by the camera. The service doesn\'t read the screen. Without this step, step 3 is needed.'),
+      path:P([L('Otwórz', 'Open'), H('TakeTheBluePill'), L('włącz ', 'turn on ') + H(L('Użyj TakeTheBluePill', 'Use TakeTheBluePill')), H(L('Zezwól', 'Allow'))]) + '<p class="dim">' + L('Nie włączaj „Skrót do TakeTheBluePill” – to tylko dodaje na ekranie zbędny przycisk ułatwień dostępu.', 'Don\'t turn on “TakeTheBluePill shortcut” – it only adds an unneeded accessibility button to the screen.') + '</p>',
+      more:L('<p>Otworzyła się ogólna lista ułatwień dostępu? Przewiń w dół do sekcji ' + H(f === 'samsung' ? 'Zainstalowane aplikacje' : 'Pobrane aplikacje') + ' (czasem ' + H('Zainstalowane usługi') + '), znajdź tam TakeTheBluePill, stuknij i włącz.</p>' + '<p>Pojawił się pływający przycisk ułatwień dostępu albo nowa ikona na dolnym pasku? To skrót, który przypadkiem się włączył. Wyłącz go: ' + P(['Ułatwienia dostępu', 'TakeTheBluePill', L('wyłącz ', '') + H('Skrót do TakeTheBluePill')]) + '</p>',
+          '<p>The general accessibility list opened? Scroll down to ' + H(f === 'samsung' ? 'Installed apps' : 'Downloaded apps') + ' (sometimes ' + H('Installed services') + '), find TakeTheBluePill there, tap it and turn it on.</p>' + '<p>A floating accessibility button or a new icon on the bottom bar appeared? That\'s the shortcut, turned on by accident. Turn it off: ' + P(['Accessibility', 'TakeTheBluePill', 'turn off ' + H('TakeTheBluePill shortcut')]) + '</p>') + RESTRICTED },
     overlay: { t:L('Wyświetlanie nad innymi aplikacjami','Display over other apps'),
-      why:L('Wymagane, jeśli pominiesz krok 2 (wtedy wyspa wisi pod paskiem stanu). Pomaga też otwierać odtwarzacz przytrzymaniem wyspy.', 'Required if you skip step 2 (then the island hangs below the status bar). Also helps open the player by holding the island.'),
+      why:L('Wymagane, jeśli pominiesz krok 2. Pozwala też wyspie otwierać odtwarzacz.', 'Required if you skip step 2. Also lets the island open the player.'),
       path:P([L('Otwórz', 'Open'), L('włącz ', 'turn on ') + H(L('Zezwalaj na wyświetlanie nad innymi', 'Allow display over other apps'))]),
       more:L('<p>Otworzyła się lista aplikacji? Stuknij w niej TakeTheBluePill i włącz przełącznik.</p>', '<p>A list of apps opened? Tap TakeTheBluePill in it and turn on the switch.</p>') },
     battery: { t:L('Bateria bez ograniczeń','Unrestricted battery'),
@@ -463,7 +472,7 @@ function stepsFor(vendor, brand) {
       why:L('Żeby wyspa działała po restarcie telefonu.', 'So the island works after a restart.'),
       path:P([L('Otwórz', 'Open'), L('włącz przełącznik przy ', 'turn on the switch next to ') + H('TakeTheBluePill'), L('Zrobione', 'Done')]) },
     popup: { t:L('Okna wyskakujące w tle','Background pop-ups'),
-      why:L('Bez tego przytrzymanie wyspy może nie otworzyć odtwarzacza.', 'Without it, holding the island may not open the player.'),
+      why:L('Bez tego wyspa może nie móc otworzyć odtwarzacza (gest „Otwórz odtwarzacz”).', 'Without it, the island may not be able to open the player (the “Open player” gesture).'),
       path:P([L('Otwórz', 'Open'), H(L('Wyświetlaj wyskakujące okna podczas działania w tle', 'Display pop-up windows while running in the background')), H(L('Zawsze zezwalaj', 'Always allow'))]) },
     samsleep: { t:L('Usypianie aplikacji (Samsung)','Sleeping apps (Samsung)'),
       why:L('Samsung ma własne usypianie aplikacji.', 'Samsung has its own app sleeping.'),
@@ -477,11 +486,12 @@ function stepsFor(vendor, brand) {
       noOpen: stock,
       more: f === 'motorola' ? L('<p>Motorola: wyłącz też ' + P(['Ustawienia', 'Bateria', H('Popraw baterię w czasie bezczynności')]) + '</p>', '<p>Motorola: also turn off ' + P(['Settings', 'Battery', H('Improve battery while inactive')]) + '</p>') : '' },
     lock: { t:L('Blokada w ostatnich aplikacjach','Lock in recent apps'),
-      why:L('Wtedy czyszczenie pamięci jej nie zamknie.', 'Then clearing memory won\'t close it.'),
+      why:L('Dzięki temu czyszczenie ostatnich aplikacji jej nie zamknie.', 'Then clearing recent apps won\'t close it.'),
       path: vendor === 'samsung'
         ? P([L('ostatnie aplikacje', 'recent apps'), L('ikona ', 'icon ') + H('TakeTheBluePill') + L(' nad kartą', ' above its card'), H(L('Zablokuj tę aplikację', 'Lock this app')), L('Zrobione', 'Done')])
         : P([L('ostatnie aplikacje', 'recent apps'), L('przytrzymaj kartę ', 'hold the ') + H('TakeTheBluePill') + L('', ' card'), L('kłódka', 'lock'), L('Zrobione', 'Done')]),
-      more: vendor === 'xiaomi' ? L('<p class="dim">Możesz też w ustawieniach wyspy HyperOS wyłączyć swój odtwarzacz, żeby wyspy się nie dublowały.</p>', '<p class="dim">You can also turn your player off in the HyperOS island settings so the islands don\'t double up.</p>') : '',
+      more: vendor === 'xiaomi' ? L('<p class="dim">Możesz też w ustawieniach wyspy HyperOS wyłączyć swój odtwarzacz, żeby wyspy się nie dublowały.</p>', '<p class="dim">You can also turn your player off in the HyperOS island settings so the islands don\'t double up.</p>')
+          : f === 'oppo' ? L('<p class="dim">Ten telefon ma własną wyspę (Live Alerts). Żeby wyspy się nie dublowały, wyłącz w niej swój odtwarzacz: ' + P(['Ustawienia', 'Powiadomienia i szybkie ustawienia', 'Live Alerts']) + '</p>', '<p class="dim">This phone has its own island (Live Alerts). So the islands don\'t double up, turn your player off there: ' + P(['Settings', 'Notifications & Quick Settings', 'Live Alerts']) + '</p>') : '',
       noOpen:true }
   };
 }
@@ -523,8 +533,9 @@ document.addEventListener('click', e => {
 
 $('wnext').onclick = () => {
   const st = JSON.parse(A.status());
-  if (!st.required && !confirm(L('Bez kroku 1 oraz kroku 2 albo 3 wyspa nie zadziała. Przejść mimo to?', 'Without step 1 and step 2 or 3 the island won\'t work. Continue anyway?'))) return;
+  if (!st.required && !confirm(L('Bez kroku 1 i jednego z kroków 2 lub 3 wyspa nie zadziała. Przejść mimo to?', 'Without step 1 and one of steps 2 or 3 the island won\'t work. Continue anyway?'))) return;
   A.setupFinished(); show('settings');
+  if (!JSON.parse(A.apps(false)).length) openPicker();
 };
 $('openwiz').onclick = () => show('wizard');
 document.addEventListener('click', e => { if (e.target.closest('#permfix')) show('wizard'); });
@@ -538,13 +549,13 @@ function show(which) {
 
 // ---------- suwaki ----------
 const SIZE = [
-  { k:'scale', l:L('Wielkość tekstu (piksel VGA)','Text size (VGA pixel)'), min:1, max:4, step:1, u:'x', demo:'exp' },
+  { k:'scale', l:L('Wielkość tekstu','Text size'), min:1, max:4, step:1, u:'x', demo:'exp' },
   { k:'cw', l:L('Szerokość zwiniętej','Collapsed width'), min:60, max:320, step:2, u:' dp', demo:'col' },
   { k:'ch', l:L('Wysokość zwiniętej','Collapsed height'), min:20, max:90, step:1, u:' dp', demo:'col' },
   { k:'ew', l:L('Szerokość rozwiniętej','Expanded width'), min:200, max:480, step:2, u:' dp', demo:'exp' },
-  { k:'posX', l:L('Położenie w poziomie (od środka)','Horizontal position (from center)'), min:-200, max:200, step:1, u:' dp', demo:'col' },
-  { k:'posY', l:L('Położenie od góry ekranu','Position from top of screen'), min:0, max:150, step:1, u:' dp', demo:'col' },
-  { k:'camGap', l:L('Odstęp treści od aparatu','Gap between content and camera'), min:-10, max:30, step:1, u:' dp', demo:'col' },
+  { k:'posX', l:L('Przesunięcie w poziomie','Horizontal shift'), min:-200, max:200, step:1, u:' dp', demo:'col' },
+  { k:'posY', l:L('Odległość od góry ekranu','Distance from top of screen'), min:0, max:150, step:1, u:' dp', demo:'col' },
+  { k:'camGap', l:L('Odstęp od aparatu','Gap from camera'), min:-10, max:30, step:1, u:' dp', demo:'col' },
 ];
 const BTNR = [
   { k:'rewBack', l:L('Przewijanie wstecz «','Rewind «'), min:5, max:120, step:5, u:' s' },
@@ -555,7 +566,7 @@ const BEH1 = [
 ];
 const BEH2 = [
   { k:'colTimeout', l:L('Zwinięta chowa się po','Collapsed hides after'), min:3, max:120, step:1, u:' s' },
-  { k:'pauseHide', l:L('Po pauzie chowa się po','After pause hides after'), min:0, max:60, step:1, u:' s', zero:L('nigdy','never') },
+  { k:'pauseHide', l:L('Po pauzie wyspa chowa się po','After pause the island hides after'), min:0, max:60, step:1, u:' s', zero:L('nigdy','never') },
 ];
 
 function rowHtml(r) {
@@ -642,7 +653,7 @@ function syncEq() {
 
 // ---------- akcje gestów ----------
 const ACTS = PL
-  ? ['Nic', 'Cofnij', 'Przewiń do przodu', 'Poprzedni utwór/odcinek', 'Następny utwór/odcinek',
+  ? ['Nic', 'Przewiń do tyłu', 'Przewiń do przodu', 'Poprzedni utwór/odcinek', 'Następny utwór/odcinek',
      'Play / pauza', 'Otwórz odtwarzacz', 'Schowaj wyspę', 'Rozwiń wyspę', 'Zwiń wyspę', 'Rozwiń / zwiń']
   : ['Nothing', 'Rewind', 'Fast forward', 'Previous track/episode', 'Next track/episode',
      'Play / pause', 'Open player', 'Hide island', 'Expand island', 'Collapse island', 'Expand / collapse'];
@@ -650,25 +661,35 @@ const GEST_COL = [['tapC', L('Stuknięcie', 'Tap')], ['dtapC', L('Podwójne stuk
   ['holdC', L('Przytrzymanie', 'Hold')], ['swipeL', L('← Przesunięcie w lewo', '← Swipe left')], ['swipeR', L('→ Przesunięcie w prawo', '→ Swipe right')]];
 const GEST_EXP = [['tapE', L('Stuknięcie', 'Tap')], ['dtapE', L('Podwójne stuknięcie', 'Double tap')], ['holdE', L('Przytrzymanie', 'Hold')]];
 function gestRow(g) {
-  return '<div class="row" id="gr_' + g[0] + '"><div class="lbl">' + g[1] + '</div><div class="ctl"><button class="pm" data-cyc="' + g[0] + '" data-d="-1">◄</button>' +
-    '<span class="cyc" id="c_' + g[0] + '"></span><button class="pm" data-cyc="' + g[0] + '" data-d="1">►</button></div></div>';
+  return '<div class="row" id="gr_' + g[0] + '"><div class="lbl">' + g[1] + '</div><div class="ctl">' +
+    '<button class="cyc" data-gest="' + g[0] + '" data-lbl="' + g[1] + '"><span id="c_' + g[0] + '"></span> ▼</button></div></div>';
 }
 $('gestCol').innerHTML = GEST_COL.map(gestRow).join('');
 $('gestExp').innerHTML = GEST_EXP.map(gestRow).join('');
 function actLabel(i) {
-  if (i === 1) return L('Cofnij ', 'Rewind ') + (cfg.rewBack || 10) + ' s';
-  if (i === 2) return L('Przewiń ', 'Forward ') + (cfg.rewFwd || 30) + ' s';
+  if (i === 1) return L('Do tyłu ', 'Back ') + (cfg.rewBack || 10) + ' s';
+  if (i === 2) return L('Do przodu ', 'Forward ') + (cfg.rewFwd || 30) + ' s';
   return ACTS[i];
 }
 function syncCyc() {
   [...GEST_COL, ...GEST_EXP].forEach(g => { $('c_' + g[0]).textContent = actLabel(+cfg[g[0]]); });
 }
+// okienko z listą akcji dla gestu
+let gestKey = null;
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-cyc]'); if (!b) return;
-  const k = b.dataset.cyc, n = ACTS.length;
-  cfg[k] = ((+cfg[k] + +b.dataset.d) % n + n) % n;
-  store(k, cfg[k]); syncCyc();
+  const b = e.target.closest('[data-gest]'); if (!b) return;
+  gestKey = b.dataset.gest;
+  const grp = GEST_COL.some(g => g[0] === gestKey) ? L('Zwinięta wyspa', 'Collapsed island') : L('Rozwinięta wyspa', 'Expanded island');
+  $('gestT').textContent = '═ ' + grp + ': ' + b.dataset.lbl + ' ═';
+  $('gestList').innerHTML = ACTS.map((a, i) => '<span class="radio' + (i === +cfg[gestKey] ? ' on' : '') + '" data-act="' + i + '">' + actLabel(i) + '</span>').join('');
+  $('gestModal').classList.remove('hidden');
 });
+$('gestList').onclick = e => {
+  const a = e.target.closest('[data-act]'); if (!a || gestKey === null) return;
+  cfg[gestKey] = +a.dataset.act; store(gestKey, cfg[gestKey]); syncCyc();
+  $('gestModal').classList.add('hidden');
+};
+$('gestNo').onclick = () => $('gestModal').classList.add('hidden');
 
 // ---------- kolor ----------
 const DOS16 = ['#000000','#0000AA','#00AA00','#00AAAA','#AA0000','#AA00AA','#AA5500','#AAAAAA',
@@ -829,7 +850,8 @@ function appItem(a, gear) {
 function renderApps() {
   const list = JSON.parse(A.apps(false));
   $('apps').innerHTML = list.length ? list.map(a => appItem(a, true)).join('')
-    : '<p class="dim">' + L('Żadna aplikacja nie jest wybrana. Wyspa się nie pokaże.', 'No app selected. The island won\'t show.') + '</p>';
+    : '<p class="yel">' + L('Brak wybranych aplikacji. Stuknij „Dodaj aplikacje…” i zaznacz swój odtwarzacz.', 'No apps selected. Tap “Add apps…” and check your player.') + '</p>';
+  $('appswarn').classList.toggle('hidden', list.length > 0);
 }
 function toggleApp(e) {
   const g = e.target.closest('[data-prof]');
@@ -844,17 +866,19 @@ let allApps = [];
 function renderPicker() {
   const q = $('appsQ').value.trim().toLowerCase();
   const f = allApps.filter(a => !q || a.label.toLowerCase().includes(q) || a.pkg.includes(q));
-  const seen = f.filter(a => a.seen), rest = f.filter(a => !a.seen);
+  const seen = f.filter(a => a.seen || a.player), rest = f.filter(a => !a.seen && !a.player);
   let h = '';
-  if (seen.length) h += '<div class="grp">' + L('Wykryte odtwarzacze', 'Detected players') + '</div>' + seen.map(a => appItem(a)).join('');
+  if (seen.length) h += '<div class="grp">' + L('Odtwarzacze', 'Players') + '</div>' + seen.map(a => appItem(a)).join('');
   if (rest.length) h += '<div class="grp">' + L('Wszystkie aplikacje', 'All apps') + '</div>' + rest.map(a => appItem(a)).join('');
   $('appsList').innerHTML = h || '<p>' + L('Nic nie znaleziono.', 'Nothing found.') + '</p>';
 }
-$('appsAdd').onclick = () => {
+function openPicker() {
   allApps = JSON.parse(A.apps(true));
   $('appsQ').value = ''; renderPicker();
   $('appsModal').classList.remove('hidden');
-};
+}
+$('appsAdd').onclick = openPicker;
+document.addEventListener('click', e => { if (e.target.closest('#appsfix')) openPicker(); });
 $('appsList').onclick = e => {
   toggleApp(e);
   const a = e.target.closest('[data-pkg]'); if (!a) return;
@@ -997,8 +1021,8 @@ function refresh() {
   renderWizard(st);
   const ON = '<span class="ok">' + L('DZIAŁA', 'RUNNING') + '</span>';
   $('svc').innerHTML = st.service ? ON : (st.steps[0].done ? '<span class="yel">' + L('URUCHAMIA SIĘ…', 'STARTING…') + '</span>'
-    : '<span class="bad">' + L('WYŁĄCZONA (brak dostępu do powiadomień)', 'OFF (no notification access)') + '</span>');
-  $('acc').innerHTML = st.accessOn ? ON : '<span class="yel">' + L('NIE – wyspa pod paskiem stanu (ułatwienia dostępu wyłączone)', 'NO – island below the status bar (accessibility off)') + '</span>';
+    : '<span class="bad">' + L('NIE DZIAŁA – brak dostępu do powiadomień', 'NOT WORKING – no notification access') + '</span>');
+  $('acc').innerHTML = st.accessOn ? '<span class="ok">' + L('NA GÓRZE, przy aparacie', 'AT THE TOP, by the camera') + '</span>' : '<span class="yel">' + L('POD PASKIEM (włącz ułatwienia dostępu – krok 2)', 'BELOW THE BAR (turn on accessibility – step 2)') + '</span>';
   $('permcount').innerHTML = (st.done === st.total ? '<span class="ok">' : '<span class="yel">') + bar(st.done, st.total, 10) + '</span>';
   $('permwarn').classList.toggle('hidden', st.required);
   renderApps();

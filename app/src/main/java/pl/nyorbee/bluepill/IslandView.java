@@ -41,7 +41,7 @@ public class IslandView extends View {
     private int bg = 0xFF0000AA;
 
     private Bitmap colorSrc;
-    private int coverBg;
+    private Theme coverPal;
     private Bitmap themeSrc;
     private Theme coverTheme;
 
@@ -261,55 +261,13 @@ public class IslandView extends View {
         } else if ("cover".equals(mode) && cov != null) {
             if (colorSrc != cov) {
                 colorSrc = cov;
-                coverBg = coverColor(cov);
+                coverPal = Theme.forCoverColors(cov);
             }
-            th = Theme.forBg(coverBg);
+            th = coverPal;
         } else {
             th = Theme.forBg(Cfg.color(c));
         }
         bg = th.bg;
-    }
-
-    /** Kolor z okładki: najczęstszy nasycony odcień, przyciemniony, żeby żółty tekst był czytelny. */
-    static int coverColor(Bitmap src) {
-        Bitmap s;
-        try {
-            s = Bitmap.createScaledBitmap(src.copy(Bitmap.Config.ARGB_8888, false), 24, 24, true);
-        } catch (Exception e) {
-            return 0xFF0000AA;
-        }
-        float[] hsv = new float[3];
-        float[] sumS = new float[12], sumV = new float[12];
-        int[] cnt = new int[12];
-        long r = 0, g = 0, b = 0;
-        for (int y = 0; y < 24; y++) {
-            for (int x = 0; x < 24; x++) {
-                int px = s.getPixel(x, y);
-                r += Color.red(px);
-                g += Color.green(px);
-                b += Color.blue(px);
-                Color.colorToHSV(px, hsv);
-                if (hsv[1] > 0.35f && hsv[2] > 0.2f) {
-                    int k = Math.min(11, (int) (hsv[0] / 30f));
-                    cnt[k]++;
-                    sumS[k] += hsv[1];
-                    sumV[k] += hsv[2];
-                }
-            }
-        }
-        int best = -1;
-        for (int k = 0; k < 12; k++) if (cnt[k] > 20 && (best < 0 || cnt[k] > cnt[best])) best = k;
-        if (best < 0) {
-            int n = 24 * 24;
-            int avg = Color.rgb((int) (r / n), (int) (g / n), (int) (b / n));
-            Color.colorToHSV(avg, hsv);
-            hsv[2] = Math.min(hsv[2], 0.30f);
-            return Color.HSVToColor(hsv);
-        }
-        hsv[0] = best * 30f + 15f;
-        hsv[1] = Math.max(0.6f, sumS[best] / cnt[best]);
-        hsv[2] = Math.min(0.50f, sumV[best] / cnt[best]);
-        return Color.HSVToColor(hsv);
     }
 
     /** Okładka w pełnej rozdzielczości, przycięta do kwadratu. */

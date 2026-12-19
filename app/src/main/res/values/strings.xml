@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">TakeTheBluePill</string>
     <string name="listener_label">TakeTheBluePill – island</string>
-    <string name="access_desc">Places the island above the status bar, around the camera, so tapping it doesn\'t pull down the notification shade. It does not read screen content, does not see what you type and does not perform any actions. The app has no internet access.</string>
+    <string name="access_desc">Shows the island at the very top of the screen, by the camera. It does not read screen content, does not see what you type and does not perform any actions. The app has no internet access.</string>
     <string name="no_title">(no title)</string>
     <string name="demo_title">Ep. 214: Nothing, again – the whole story about nothing</string>
     <string name="demo_sub">About Nothing · DEMO</string>

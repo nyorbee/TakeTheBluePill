@@ -334,6 +334,15 @@ public class MainActivity extends Activity {
             Cfg.p(MainActivity.this).edit().putBoolean(Cfg.SETUP_DONE, true).apply();
         }
 
+        /** Popularne odtwarzacze: w oknie wyboru są na górze, nawet zanim cokolwiek odtworzą. */
+        private final Set<String> PLAYERS = new HashSet<>(java.util.Arrays.asList(
+                "com.spotify.music", "com.google.android.apps.youtube.music", "au.com.shiftyjelly.pocketcasts",
+                "com.bambuna.podcastaddict", "de.danoeh.antennapod", "com.maxmpz.audioplayer", "org.videolan.vlc",
+                "com.aspiro.tidal", "deezer.android.app", "com.audible.application", "grit.storytel.app",
+                "com.apple.android.music", "com.soundcloud.android", "com.amazon.mp3",
+                "fm.castbox.audiobook.radio.podcast", "in.krosbits.musicolet", "code.name.monkey.retromusic",
+                "com.sec.android.app.music", "com.miui.player", "com.google.android.apps.podcasts"));
+
         @JavascriptInterface
         /**
          * all = false: tylko zaznaczone aplikacje (lista w ustawieniach sama się nie wydłuża).
@@ -365,6 +374,7 @@ public class MainActivity extends Activity {
                     o.put("label", label);
                     o.put("on", allowed.contains(p));
                     o.put("seen", seen.contains(p));
+                    o.put("player", PLAYERS.contains(p));
                     o.put("prof", Cfg.profileOn(c, p) && !Cfg.profileOwn(c, p).isEmpty());
                     list.add(o);
                 } catch (Exception ignored) {
