@@ -4,6 +4,8 @@ A **Dynamic Island for Android, in the style of DOS**. When something is playing
 
 Everything is drawn with the original IBM VGA 8x16 font, pixel-sharp, in Norton Commander colours, or one of 18 themes from real DOS-era programs.
 
+Prefer a clean, modern look? Try its sister app **[TakeTheRedPill](https://github.com/nyorbee/TakeTheRedPill)** – same features, different style.
+
 <p align="center">
   <img src="screenshots/collapsed.png" width="600" alt="Collapsed island"><br>
   <img src="screenshots/expanded.png" width="600" alt="Expanded island">
